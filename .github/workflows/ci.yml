@@ -43,6 +43,13 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # A build vem ANTES do banco: `db:seed` executa o motor de reajuste de
+      # verdade (§13, gate da fase 0) e portanto importa `@imob/core` compilado.
+      # Sem este passo o seed falha por módulo não encontrado — e falha DEPOIS
+      # de provisionar o cluster, que é o ponto mais caro para descobrir que
+      # faltava compilar.
+      - run: pnpm build
+
       - name: Provisionar roles do cluster
         run: PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d imob -v ON_ERROR_STOP=1 -f db/bootstrap/roles.sql
 
@@ -60,4 +67,3 @@ jobs:
 
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
