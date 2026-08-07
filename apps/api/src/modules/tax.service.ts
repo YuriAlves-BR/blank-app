@@ -230,8 +230,12 @@ export class TaxService {
             GROUP BY r.contract_id, to_char(r.competence, 'MM')
          ),
          comissao AS (
+           -- payout_line guarda MAGNITUDE; é a cascata que sabe o que soma e
+           -- o que subtrai (§5.4). Negar aqui declarava comissão negativa à
+           -- Receita — e a DIMOB declara o valor da comissão, não o efeito dela
+           -- sobre o líquido do proprietário.
            SELECT p.contract_id,
-                  -SUM(pl.amount_cents) FILTER (WHERE pl.kind = 'taxa_administracao') AS comissao
+                  SUM(abs(pl.amount_cents)) FILTER (WHERE pl.kind = 'taxa_administracao') AS comissao
              FROM app.payout_line pl
              JOIN app.payout p ON p.id = pl.payout_id
             WHERE extract(year FROM p.competence) = $2

@@ -661,6 +661,7 @@ export class FinanceService {
 
         let irrfCents = Money.ZERO;
         let irrfCalcId: string | undefined;
+        let withholdingId: string | undefined;
         if (irrfTable) {
           const draft = this.engine.executeLatest(
             'tax.irrf.withholding',
@@ -686,17 +687,19 @@ export class FinanceService {
           irrfCents = draft.output.money!;
           irrfCalcId = persisted.id;
           if (!irrfCents.isZero && beneficiary.party_id) {
-            await tx.query(
+            const withholding = await tx.one<{ id: string }>(
               `INSERT INTO app.tax_withholding
                  (organization_id, legal_entity_id, beneficiary_party_id, kind, competence,
                   cash_date, base_cents, amount_cents, calculation_id, calculation_computed_at, created_by)
-               VALUES ($1,$2,$3,'irrf',$4,CURRENT_DATE,$5,$6,$7,$8,$9)`,
+               VALUES ($1,$2,$3,'irrf',$4,CURRENT_DATE,$5,$6,$7,$8,$9)
+               RETURNING id`,
               [
                 tenant.organizationId, contract.legal_entity_id, beneficiary.party_id, competence,
                 grossShares[i]!.toString(), irrfCents.toString(), persisted.id, persisted.computedAt,
                 tenant.userId ?? null,
               ],
             );
+            withholdingId = withholding.id;
           }
         }
 
@@ -726,6 +729,18 @@ export class FinanceService {
             idempotencyKey, tenant.userId ?? null,
           ],
         );
+
+        // A retenção nasce ANTES do repasse — o valor precisa existir para a
+        // cascata deduzi-lo —, mas é o repasse que a origina. Sem religar as
+        // duas pontas aqui, `tax_withholding.payout_id` fica nulo e a DIMOB,
+        // que apura o IRRF pelo repasse, declara zero retido enquanto o razão
+        // mostra o valor retido: uma declaração fiscal a menor (§6.9).
+        if (withholdingId) {
+          await tx.query('UPDATE app.tax_withholding SET payout_id = $2 WHERE id = $1', [
+            withholdingId,
+            payout.id,
+          ]);
+        }
 
         let ordinal = 0;
         for (const line of lines) {

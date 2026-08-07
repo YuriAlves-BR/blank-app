@@ -577,6 +577,32 @@ describe('Fase 11 — fiscal (§6.9, V-07)', () => {
     expect(outroExercicio.body).toHaveLength(0);
   });
 
+  it('a DIMOB declara o IRRF que o razão registra, e a comissão positiva', async () => {
+    // Este par de asserções nasceu de um defeito real, visível ao pôr as duas
+    // fontes lado a lado na tela: o resumo somava R$ 1.290,22 de IRRF retido e
+    // a DIMOB do mesmo exercício declarava R$ 0,00, porque a retenção nascia
+    // antes do repasse e ficava com `payout_id` nulo — o join da apuração não a
+    // encontrava. Declaração fiscal a menor não é divergência de relatório.
+    const [resumo, dimob] = await Promise.all([
+      http().get('/api/tax/withholdings/summary?year=2026').set(auth()).expect(200),
+      http()
+        .post('/api/tax/dimob')
+        .set(auth())
+        .send({ legalEntityId, fiscalYear: 2026 })
+        .expect(201),
+    ]);
+
+    const declarado = (dimob.body.records as Array<{ taxCents: string; commissionCents: string }>)
+      .reduce((acc, r) => acc + BigInt(r.taxCents), 0n);
+    expect(declarado.toString()).toBe(resumo.body.totalCents);
+
+    // A comissão é declarada pelo VALOR, não pelo efeito no líquido: negativa
+    // ali é a Receita lendo que a administradora devolveu dinheiro (§5.4).
+    for (const r of dimob.body.records as Array<{ commissionCents: string }>) {
+      expect(BigInt(r.commissionCents)).toBeGreaterThanOrEqual(0n);
+    }
+  });
+
   it('EXCEÇÃO: sem layout vigente para o exercício, a DIMOB BLOQUEIA', async () => {
     const res = await http()
       .post('/api/tax/dimob')
