@@ -8,7 +8,8 @@
     "dev": "tsx watch src/main.ts",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "openapi": "OPENAPI_OUT=../../docs/openapi.json tsx src/main.ts"
   },
   "dependencies": {
     "@imob/core": "workspace:*",

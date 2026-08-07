@@ -17,7 +17,8 @@
     "db:reset": "pnpm --filter @imob/db exec tsx src/cli.ts reset",
     "db:verify": "pnpm --filter @imob/db exec tsx src/cli.ts verify",
     "db:partitions": "pnpm --filter @imob/db exec tsx src/cli.ts partitions",
-    "db:seed": "pnpm --filter @imob/db exec tsx src/seed.ts"
+    "db:seed": "pnpm --filter @imob/db exec tsx src/seed.ts",
+    "openapi": "pnpm --filter @imob/api run openapi"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
