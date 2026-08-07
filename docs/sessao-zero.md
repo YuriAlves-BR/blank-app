@@ -148,6 +148,40 @@ nenhum papel.
 
 ---
 
+**C-09 · pgvector indisponível no ambiente de execução.**
+
+§3.1 prevê `pgvector` (`halfvec` + HNSW) para a busca semântica de cláusulas (§7.3). A extensão
+não está disponível no PostgreSQL deste ambiente.
+
+> **Resolução.** A busca de cláusulas usa `to_tsvector('portuguese')` com índice GIN e similaridade
+> por trigrama (`gin_trgm_ops`) — o que já entrega a busca por cláusula com filtro estrutural
+> exigida pela §7.3, e entrega a **detecção de atipicidade**, que é o requisito de valor real ali.
+> O que fica de fora é a busca por paráfrase, onde o embedding ganha do léxico.
+>
+> `document_clause` está estruturada para receber a coluna de embedding por `ALTER TABLE` quando a
+> extensão existir: nenhum dado precisa ser reescrito, e a migração é aditiva. A decisão é
+> **reversível a custo de uma migration**, o que é o critério para não bloquear a entrega por causa
+> dela.
+
+---
+
+**C-10 · `app_rw` sem `DELETE` × processos que precisam ser reexecutáveis.**
+
+§3.3.6 e a política de grants dão a `app_rw` apenas `SELECT`, `INSERT` e `UPDATE`. Dois processos,
+porém, são legitimamente reexecutáveis e produziriam linhas obsoletas: a validação prévia da DIMOB
+(§6.9) e a reconciliação da migração assistida (§6.1.5).
+
+> **Resolução.** Versionamento por **geração** em vez de `DELETE` (migration 0020). Cada reexecução
+> incrementa um contador e grava linhas novas; a leitura filtra pela geração corrente e as
+> anteriores permanecem consultáveis.
+>
+> Não é apenas conformidade com o grant. Na DIMOB, a validação anterior tem valor probatório
+> próprio — *"em 12/03 validamos o exercício e havia três inconsistências"* é um fato que a Receita
+> pode perguntar, e que um `DELETE` teria apagado. Na migração, é o que permite mostrar ao operador
+> que a segunda passada de fato reduziu a fila, em vez de um número que muda sem explicação.
+
+---
+
 ### A.2 Lacunas — subespecificações que fariam duas implementações divergirem
 
 **L-01 · `FieldValue` não declara quem é a fonte de verdade.** Se existem `contract.base_rent_cents`
