@@ -15,6 +15,7 @@ const NAV = [
   { href: '/', label: 'Início', hint: 'pendências' },
   { href: '/portfolio', label: 'Portfólio', hint: 'rent roll · vacância' },
   { href: '/contratos/00000000-0000-4000-8000-000000000030', label: 'Contratos', hint: 'LOC-0142' },
+  { href: '/documentos/revisao', label: 'Documentos', hint: 'fila de revisão' },
 ] as const;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 Gestão Imobiliária
               </div>
               <div style={{ fontSize: '0.6875rem', color: 'var(--slate)', marginTop: '0.125rem' }}>
-                Fase 0 · derivação recuperável
+                Fases 0–12 · derivação recuperável
               </div>
             </div>
             <ul style={{ listStyle: 'none', margin: 0, padding: '0.5rem 0' }}>
