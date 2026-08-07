@@ -21,9 +21,18 @@ export function toIso(y: number, m: number, d: number): IsoDate {
   return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
-/** Primeiro dia da competência de uma data. */
-export function competenceOf(d: IsoDate): IsoDate {
-  const { y, m } = parseIso(d);
+/**
+ * Primeiro dia da competência.
+ *
+ * Aceita `YYYY-MM-DD` e também `YYYY-MM`, porque competência É um mês: é assim
+ * que ela aparece na URL, no filtro e na conversa entre operadores. Exigir o
+ * dia obrigaria cada chamador a inventar um `-01`, e o chamador que esquecesse
+ * produziria erro de parse no lugar do resultado óbvio.
+ */
+export function competenceOf(d: string): IsoDate {
+  const monthOnly = /^(\d{4})-(\d{2})$/.exec(d);
+  if (monthOnly) return toIso(Number(monthOnly[1]), Number(monthOnly[2]), 1);
+  const { y, m } = parseIso(d as IsoDate);
   return toIso(y, m, 1);
 }
 

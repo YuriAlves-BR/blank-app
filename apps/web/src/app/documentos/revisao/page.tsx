@@ -1,4 +1,4 @@
-import { api, formatBRL } from '@/lib/api';
+import { apiOrFailure, formatBRL } from '@/lib/api';
 import { FieldReviewer } from './reviewer';
 
 export const dynamic = 'force-dynamic';
@@ -51,9 +51,9 @@ interface Metric {
 }
 
 export default async function ReviewPage() {
-  const [queue, metrics] = await Promise.all([
-    api<QueueField[]>('/documents/review-queue').catch(() => []),
-    api<Metric[]>('/documents/metrics').catch(() => []),
+  const [{ data: queue, failure }, { data: metrics }] = await Promise.all([
+    apiOrFailure<QueueField[]>('/documents/review-queue', []),
+    apiOrFailure<Metric[]>('/documents/metrics', []),
   ]);
 
   const byDocument = new Map<string, QueueField[]>();
@@ -85,7 +85,17 @@ export default async function ReviewPage() {
         </p>
       </header>
 
-      {byDocument.size === 0 ? (
+      {failure ? (
+        <div className="card" style={{ padding: '1.5rem', borderColor: 'var(--vermilion)' }}>
+          <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--vermilion)' }}>
+            Não foi possível carregar a fila de revisão.
+          </p>
+          <p style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: 'var(--slate)' }}>
+            {failure} — fila vazia aqui significaria que nada aguarda verificação, e não é isso que
+            está sendo dito.
+          </p>
+        </div>
+      ) : byDocument.size === 0 ? (
         <div className="card" style={{ padding: '1.5rem' }}>
           <p style={{ margin: 0, fontSize: '0.875rem' }}>A fila está vazia.</p>
           <p style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: 'var(--slate)' }}>

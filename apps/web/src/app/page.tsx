@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { api, formatDate } from '@/lib/api';
+import { apiOrFailure, formatDate } from '@/lib/api';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +42,7 @@ const SEVERITY_LABEL: Record<string, string> = {
 };
 
 export default async function Home() {
-  const pendencias = await api<Pendencia[]>('/pendencias').catch(() => []);
+  const { data: pendencias, failure } = await apiOrFailure<Pendencia[]>('/pendencias', []);
   const open = pendencias.filter((p) => p.state === 'aberta' || p.state === 'em_andamento');
 
   // Agrupadas por NATUREZA (§8.5), não por ordem de chegada: o operador trabalha
@@ -65,13 +65,17 @@ export default async function Home() {
           O que exige ação hoje
         </h1>
         <p style={{ fontSize: '0.8125rem', color: 'var(--slate)', margin: '0.25rem 0 0' }}>
-          {open.length === 0
-            ? 'Nenhuma pendência aberta. Rode os monitores para reavaliar o portfólio.'
-            : `${open.length} item(ns) na fila, agrupados por natureza e ordenados por criticidade.`}
+          {failure
+            ? 'Não foi possível consultar a fila.'
+            : open.length === 0
+              ? 'Nenhuma pendência aberta. Rode os monitores para reavaliar o portfólio.'
+              : `${open.length} item(ns) na fila, agrupados por natureza e ordenados por criticidade.`}
         </p>
       </header>
 
-      {open.length === 0 ? (
+      {failure ? (
+        <FailureState failure={failure} />
+      ) : open.length === 0 ? (
         <EmptyState />
       ) : (
         ordered.map(([key, items]) => (
@@ -184,6 +188,31 @@ function MonitorGroup({ items }: { items: Pendencia[] }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/**
+ * Falha NÃO é estado vazio (§8.6). Uma fila que não pôde ser consultada e uma
+ * fila sem itens parecem iguais na tela e são opostas na realidade: a segunda
+ * é uma boa notícia, a primeira é trabalho invisível se acumulando.
+ */
+function FailureState({ failure }: { failure: string }) {
+  return (
+    <div
+      className="card"
+      style={{ padding: '1.25rem', borderColor: 'var(--vermilion)' }}
+    >
+      <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--vermilion)' }}>
+        A fila de pendências não pôde ser carregada.
+      </p>
+      <p style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: 'var(--slate)' }}>
+        {failure}
+      </p>
+      <p style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: 'var(--slate)' }}>
+        Isto <strong>não</strong> significa que não há pendências — significa que não foi possível
+        perguntar. Verifique a disponibilidade da API e recarregue.
+      </p>
+    </div>
   );
 }
 

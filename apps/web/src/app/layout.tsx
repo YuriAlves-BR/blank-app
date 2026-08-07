@@ -16,6 +16,8 @@ const NAV = [
   { href: '/portfolio', label: 'Portfólio', hint: 'rent roll · vacância' },
   { href: '/contratos/00000000-0000-4000-8000-000000000030', label: 'Contratos', hint: 'LOC-0142' },
   { href: '/documentos/revisao', label: 'Documentos', hint: 'fila de revisão' },
+  { href: '/financeiro', label: 'Financeiro', hint: 'a receber · derivação' },
+  { href: '/copiloto', label: 'Análise', hint: 'copiloto com SQL exposto' },
 ] as const;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

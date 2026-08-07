@@ -11,8 +11,8 @@ const DEV_USER = process.env.DEV_USER_ID ?? '00000000-0000-4000-8000-00000000000
 
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
-async function token(): Promise<string> {
-  if (cachedToken && cachedToken.expiresAt > Date.now()) return cachedToken.value;
+async function token(force = false): Promise<string> {
+  if (!force && cachedToken && cachedToken.expiresAt > Date.now()) return cachedToken.value;
   const res = await fetch(`${BASE}/auth/dev-session`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -37,15 +37,17 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: {
-      ...(init?.headers ?? {}),
-      authorization: `Bearer ${await token()}`,
-      'content-type': 'application/json',
-    },
-    cache: 'no-store',
-  });
+  let res = await call(path, init, await token());
+
+  // A sessão cacheada pode ter sido revogada — por reinício da API, por
+  // expiração ou por logout em outra aba. Sem esta retentativa, o 401 chega às
+  // telas como lista vazia, e o operador lê "nenhuma pendência" quando o certo
+  // seria "não consegui perguntar". Uma vez só: se a sessão nova também for
+  // recusada, o problema não é a sessão.
+  if (res.status === 401) {
+    res = await call(path, init, await token(true));
+  }
+
   const body: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const message =
@@ -55,6 +57,40 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(res.status, message, body);
   }
   return body as T;
+}
+
+function call(path: string, init: RequestInit | undefined, bearer: string): Promise<Response> {
+  return fetch(`${BASE}${path}`, {
+    ...init,
+    headers: {
+      ...(init?.headers ?? {}),
+      authorization: `Bearer ${bearer}`,
+      'content-type': 'application/json',
+    },
+    cache: 'no-store',
+  });
+}
+
+/**
+ * Leitura tolerante para painéis secundários: devolve o fallback E o motivo.
+ *
+ * §8.6: "erro declara o que falhou, o efeito sobre o dado e a ação corretiva."
+ * Um `.catch(() => [])` espalhado pelas telas transforma indisponibilidade em
+ * "nenhum registro" — a mentira mais cara que uma tela financeira pode contar,
+ * porque é indistinguível de uma boa notícia.
+ */
+export async function apiOrFailure<T>(
+  path: string,
+  fallback: T,
+): Promise<{ data: T; failure: string | null }> {
+  try {
+    return { data: await api<T>(path), failure: null };
+  } catch (err) {
+    return {
+      data: fallback,
+      failure: err instanceof ApiError ? err.message : 'a API não respondeu',
+    };
+  }
 }
 
 // -- Tipos de transporte ----------------------------------------------------
