@@ -61,6 +61,17 @@ const inputSchema = z.object({
 
 export type Ifrs16Input = z.infer<typeof inputSchema>;
 
+/**
+ * O schema normaliza a entrada crua (centavos como string, taxa como texto) nos
+ * tipos do domínio. `buildSchedule` opera sobre o NORMALIZADO; o motor de
+ * cálculo recebe o CRU e normaliza por conta própria. Expor o parse é o que
+ * permite ao chamador alimentar os dois a partir de uma única entrada, sem
+ * divergir entre a memória de cálculo e o cronograma que vai ao razão.
+ */
+export function parseIfrs16Input(raw: unknown): Ifrs16Input {
+  return inputSchema.parse(raw);
+}
+
 /** Taxa mensal equivalente à anual: (1+i)^(1/12) − 1. */
 export function monthlyEquivalentRate(annualPercent: Decimal): Decimal {
   const annual = annualPercent.dividedBy(100);

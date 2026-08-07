@@ -220,7 +220,7 @@ export const purgeOfDefault: FormulaDefinition<z.infer<typeof purgeSchema>> = {
   title: 'Valor de purga da mora',
   description:
     'Soma do débito com todos os acessórios exigidos para a purga, com prazo monitorado.',
-  docPath: 'docs/formulas/lease.default.purge.md',
+  docPath: 'docs/formulas/finance.settlement.imputation.md',
   legalBasis: 'Lei 8.245/91, art. 62, II',
   outputUnit: 'BRL',
   defaultRounding: 'half_up',

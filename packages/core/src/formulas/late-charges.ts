@@ -39,7 +39,7 @@ export const latePenalty: FormulaDefinition<z.infer<typeof penaltySchema>> = {
   version: '1.0.0',
   title: 'Multa por atraso',
   description: 'Percentual de incidência única sobre o principal em atraso, após a carência.',
-  docPath: 'docs/formulas/lease.late.penalty.md',
+  docPath: 'docs/formulas/lease.late.md',
   legalBasis: 'Lei 8.245/91, art. 17; cláusula penal moratória (CC art. 408)',
   outputUnit: 'BRL',
   defaultRounding: 'half_up',
@@ -105,7 +105,7 @@ export const lateInterest: FormulaDefinition<z.infer<typeof interestSchema>> = {
   title: 'Juros de mora pro rata die',
   description:
     'Juros de mora ao mês rateados por dias corridos de atraso, sobre a base declarada no contrato.',
-  docPath: 'docs/formulas/lease.late.interest.md',
+  docPath: 'docs/formulas/lease.late.md',
   legalBasis: 'CC art. 406; cláusula contratual de mora',
   outputUnit: 'BRL',
   defaultRounding: 'half_up',
@@ -172,7 +172,8 @@ export const lateCorrection: FormulaDefinition<z.infer<typeof correctionSchema>>
   description:
     'Aplica o índice contratado sobre o principal, do vencimento até a liquidação. ' +
     'Publicação faltante bloqueia — não se estima.',
-  docPath: 'docs/formulas/lease.late.correction.md',
+  docPath: 'docs/formulas/lease.late.md',
+  legalBasis: 'Lei 10.192/2001, art. 2º e 3º; cláusula de correção monetária',
   outputUnit: 'BRL',
   defaultRounding: 'half_up',
   scale: 2,

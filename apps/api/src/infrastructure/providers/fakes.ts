@@ -168,12 +168,39 @@ export class FakeStatementParser extends FakePort implements IStatementParser {
   }
 }
 
+/**
+ * Municípios que o fake "atende". A rejeição por município não credenciado é
+ * o caminho de exceção mais comum da NFS-e no Brasil — cada prefeitura tem seu
+ * próprio padrão — e um fake que sempre aceita deixa esse caminho sem teste,
+ * que é onde ele iria falhar em produção.
+ *
+ * Códigos IBGE: São Paulo, Rio de Janeiro, Belo Horizonte, Curitiba.
+ */
+const FAKE_SUPPORTED_MUNICIPALITIES = new Set(['3550308', '3304557', '3106200', '4106902']);
+
 export class FakeFiscalProvider extends FakePort implements IFiscalProvider {
   readonly name = 'fiscal:fake';
   private sequence = 0;
 
   async issueNfse(request: NfseRequest): Promise<NfseResult> {
     this.guard();
+
+    const rejections: string[] = [];
+    if (!FAKE_SUPPORTED_MUNICIPALITIES.has(request.municipality)) {
+      rejections.push(
+        `E001: município ${request.municipality} não credenciado neste provedor`,
+      );
+    }
+    if (!/^\d{2}\.\d{2}$|^\d{4}$/.test(request.serviceCode)) {
+      rejections.push(`E002: código de serviço "${request.serviceCode}" fora do padrão`);
+    }
+    if (BigInt(request.amountCents) <= 0n) {
+      rejections.push('E003: valor do serviço deve ser positivo');
+    }
+    if (rejections.length > 0) {
+      return { number: '', verificationCode: '', xml: '', state: 'rejeitada', rejections };
+    }
+
     const number = String(++this.sequence).padStart(9, '0');
     return {
       number,

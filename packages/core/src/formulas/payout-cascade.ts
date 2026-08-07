@@ -42,7 +42,8 @@ export const adminFee: FormulaDefinition<z.infer<typeof adminFeeSchema>> = {
   version: '1.0.0',
   title: 'Taxa de administração',
   description: 'Percentual sobre a base declarada no contrato de administração, com piso opcional.',
-  docPath: 'docs/formulas/payout.admin_fee.md',
+  docPath: 'docs/formulas/payout.md',
+  legalBasis: 'Contrato de administração; Lei 6.530/78 (atividade de administração de imóveis)',
   outputUnit: 'BRL',
   defaultRounding: 'half_up',
   scale: 2,
@@ -128,7 +129,8 @@ export const payoutCascade: FormulaDefinition<z.infer<typeof cascadeSchema>> = {
   description:
     'Aluguel bruto + encargos repassáveis − taxa de administração − encargos adiantados ' +
     '− retenções tributárias − descontos e provisões = líquido a repassar.',
-  docPath: 'docs/formulas/payout.cascade.md',
+  docPath: 'docs/formulas/payout.md',
+  legalBasis: 'Contrato de administração; Lei 8.245/91, arts. 22 e 25 (encargos e sua responsabilidade)',
   outputUnit: 'BRL',
   defaultRounding: 'half_up',
   scale: 2,
@@ -200,7 +202,8 @@ export const payoutDistribution: FormulaDefinition<z.infer<typeof distributionSc
   description:
     'Rateia o líquido conforme a regra do contrato. O resíduo de arredondamento é atribuído ' +
     'deterministicamente ao beneficiário marcado, ou ao de maior fração.',
-  docPath: 'docs/formulas/payout.distribution.md',
+  docPath: 'docs/formulas/payout.md',
+  legalBasis: 'Fração ideal ou regra de rateio pactuada; CC arts. 1.314 e ss. (condomínio)',
   outputUnit: 'BRL',
   defaultRounding: 'half_up',
   scale: 2,

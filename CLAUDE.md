@@ -7,8 +7,11 @@
 
 | Item | Valor |
 |---|---|
-| Fase corrente | **0 — concluída** (scaffolding, RLS, auditoria, catálogo de fórmulas, `Calculation`, fita de derivação) |
-| Próxima fase | 1 — parties, assets, ownership, unidades, encargos recorrentes |
+| Fase corrente | **12 — concluída no backend.** Fases 0–12 do roteiro revisado entregues na API, com os oito critérios de aceite da §14 verificados de ponta a ponta |
+| Próxima fase | 13 — hardening (OpenAPI, lint, E2E Playwright, `evals/`, LGPD, carga) e as telas web das fases 2–12 |
+| Fórmulas | 16 registradas, todas com base legal, documentação e teste de catálogo (`packages/core/src/formulas/catalog.test.ts`) |
+| Migrations | 20, todas reversíveis — `pnpm db:verify` aplica, reverte e reaplica |
+| Testes | 216 verdes (80 core, 33 db, 103 api) |
 | Sessão zero | [`docs/sessao-zero.md`](docs/sessao-zero.md) — **leia antes de codificar** |
 | ADRs | [`docs/adr/`](docs/adr/) |
 | Catálogo de fórmulas | [`docs/formulas/`](docs/formulas/) |
@@ -27,6 +30,8 @@ Registradas com justificativa em `docs/sessao-zero.md` (Parte A) e nos ADRs. Ond
 | C-05 | Soma de fração ideal = 1 vale **por natureza** de titularidade, não globalmente. |
 | C-06 | `--verdigris` é exclusivo de procedência derivada; ação primária usa `--ink` (ADR-0008). |
 | C-07 | Janela de acumulação do reajuste é `N = periodicidade`, não a constante 12. |
+| C-09 | pgvector indisponível no ambiente: a busca de cláusulas usa `to_tsvector('portuguese')` + trigrama. A tabela está estruturada para receber a coluna de embedding por `ALTER` quando a extensão existir. |
+| C-10 | `app_rw` não tem `DELETE`. Processos reexecutáveis (validação da DIMOB, reconciliação da migração) versionam por **geração** em vez de apagar — migration 0020. |
 | §13 | Sequenciamento revisado — ver Parte C da sessão zero. |
 
 ## Como executar

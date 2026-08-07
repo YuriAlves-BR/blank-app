@@ -169,8 +169,32 @@ export class Migrator {
     return { applied, reverted, reapplied };
   }
 
+  /**
+   * Recria o banco do zero. DERRUBA os schemas em vez de reverter migration a
+   * migration: reverter é a prova de reversibilidade (`verify`), não o caminho
+   * para chegar a um banco limpo.
+   *
+   * A distinção importa. Um `down` pode LEGITIMAMENTE recusar-se a rodar — a
+   * reversão de 0019, por exemplo, falha quando já existem referências de
+   * cálculo do tipo `inspection`, porque revertê-la apagaria em silêncio a
+   * procedência de um laudo já emitido. Essa recusa é correta e precisa
+   * continuar valendo; se `reset` dependesse dela, um banco de desenvolvimento
+   * com dados viraria um banco impossível de limpar.
+   */
   async reset(): Promise<void> {
-    await this.down(loadMigrations(this.dir).length);
+    const client = await this.connect();
+    try {
+      await client.query('DROP SCHEMA IF EXISTS semantic CASCADE');
+      await client.query('DROP SCHEMA IF EXISTS audit CASCADE');
+      await client.query('DROP SCHEMA IF EXISTS app CASCADE');
+      await client.query('CREATE SCHEMA app');
+      // O log vive em `public`, que sobrevive ao DROP dos schemas de negócio.
+      // Sem limpá-lo, `up()` acreditaria que tudo já foi aplicado e recriaria
+      // apenas o que veio depois — o modo mais confuso possível de falhar.
+      await client.query('TRUNCATE public.schema_migration');
+    } finally {
+      await client.end();
+    }
     await this.up();
   }
 }

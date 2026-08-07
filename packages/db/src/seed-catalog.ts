@@ -284,6 +284,36 @@ alternativas antes que a situação evolua.
   );
 
   // ---------------------------------------------------------------------
+  // Layout da DIMOB (§6.9). "Layouts e tabelas são artefatos versionados com
+  // vigência, JAMAIS constantes de código."
+  //
+  // Este layout é SINTÉTICO e está marcado como tal: a especificação oficial da
+  // DIMOB muda por exercício e não pode ser inferida. `requires_confirmation`
+  // impede que ele seja usado em produção sem alguém conferir contra o leiaute
+  // publicado pela Receita Federal para o ano-calendário.
+  // ---------------------------------------------------------------------
+  await tx.query(
+    `INSERT INTO app.configuration_set
+       (organization_id, namespace, version, payload, valid_range, is_synthetic,
+        requires_confirmation, legal_basis)
+     VALUES ($1,'tax.dimob.layout',1,$2::jsonb, daterange('2020-01-01', NULL, '[)'), true, true,
+             'Leiaute DIMOB — SINTÉTICO. Conferir contra o ato declaratório vigente do exercício antes de transmitir.')
+     ON CONFLICT (organization_id, namespace, version) DO NOTHING`,
+    [
+      org,
+      JSON.stringify({
+        version: '2024-sintetico',
+        recordTypes: ['DIMOB', 'R01', 'R02', 'T9'],
+        fields: {
+          R01: ['cpf_cnpj_locador', 'cpf_cnpj_locatario', 'valores_mensais', 'comissao', 'imposto'],
+        },
+        encoding: 'ISO-8859-1',
+        note: 'Sintético — não transmitir sem conferência do leiaute oficial.',
+      }),
+    ],
+  );
+
+  // ---------------------------------------------------------------------
   // Régua de cobrança (§6.6), configurável por segmento.
   // ---------------------------------------------------------------------
   const dunning: Array<[number, number, string, string, boolean, string]> = [
@@ -307,7 +337,31 @@ alternativas antes que a situação evolua.
   }
 
   // ---------------------------------------------------------------------
+  // Papéis (§10, segregação de funções). As alçadas abaixo referenciam estes
+  // papéis por chave; sem eles, `approval_threshold` apontaria para o nada e a
+  // verificação de alçada passaria a barrar todo mundo indistintamente.
+  // ---------------------------------------------------------------------
+  for (const [key, name, permissions] of [
+    ['socio', 'Sócio', ['*']],
+    ['gerente', 'Gerente', ['contract:*', 'finance:*', 'maintenance:approve', 'payout:approve']],
+    ['operador', 'Operador', ['contract:read', 'finance:read', 'finance:write', 'maintenance:*']],
+    ['corretor', 'Corretor', ['portfolio:read', 'crm:*']],
+    ['auditor', 'Auditor', ['*:read']],
+  ] as const) {
+    await tx.query(
+      `INSERT INTO app.role (organization_id, key, name, permissions, is_system, created_by)
+       VALUES ($1,$2,$3,$4,true,$5)
+       ON CONFLICT (organization_id, key) DO UPDATE
+         SET name = EXCLUDED.name, permissions = EXCLUDED.permissions`,
+      [org, key, name, permissions, ids.userId],
+    );
+  }
+
+  // ---------------------------------------------------------------------
   // Alçadas de aprovação (§6.8, §10: segregação de funções).
+  //
+  // `max_cents` é o TETO que o papel pode aprovar; NULL é "sem teto". Aprovar
+  // R$ 500 exige o menor papel cujo teto alcance o valor, não o maior.
   // ---------------------------------------------------------------------
   for (const [scope, max, role] of [
     ['manutencao', '100000', 'operador'],

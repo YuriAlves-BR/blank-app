@@ -28,6 +28,7 @@ export const REFERENCE_TYPES = [
   'calculation',
   'configuration_set',
   'property_unit',
+  'inspection',
 ] as const;
 export type ReferenceType = (typeof REFERENCE_TYPES)[number];
 

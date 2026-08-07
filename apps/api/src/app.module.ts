@@ -52,6 +52,9 @@ import {
   ReconciliationController,
   ReconciliationService,
 } from './modules/reconciliation.service.js';
+import { OperationsController, OperationsService } from './modules/operations.service.js';
+import { TaxController, TaxService } from './modules/tax.service.js';
+import { LifecycleController, LifecycleService } from './modules/lifecycle.service.js';
 
 const CONFIG = Symbol('AppConfig');
 
@@ -144,6 +147,9 @@ class DevAuthController {
     FinanceController,
     IntelligenceController,
     ReconciliationController,
+    OperationsController,
+    TaxController,
+    LifecycleController,
   ],
   providers: [
     { provide: CONFIG, useFactory: () => loadConfig() },
@@ -214,6 +220,9 @@ class DevAuthController {
     FinanceService,
     IntelligenceService,
     ReconciliationService,
+    OperationsService,
+    TaxService,
+    LifecycleService,
   ],
 })
 export class AppModule implements NestModule {

@@ -41,6 +41,7 @@ export const chargeProrata: FormulaDefinition<ProrataInput> = {
     'Fração do valor cheio proporcional aos dias efetivamente devidos na competência, ' +
     'com base de contagem declarada no contrato.',
   docPath: 'docs/formulas/lease.charge.prorata.md',
+  legalBasis: 'CC art. 128; cláusula contratual de vigência e dia de vencimento',
   outputUnit: 'BRL',
   defaultRounding: 'half_up',
   scale: 2,
