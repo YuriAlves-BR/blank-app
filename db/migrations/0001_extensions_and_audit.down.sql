@@ -1,0 +1,14 @@
+DROP FUNCTION IF EXISTS app.ensure_partitions_ahead(regclass, int);
+DROP FUNCTION IF EXISTS app.set_updated_at();
+DROP FUNCTION IF EXISTS app.attach_audit(regclass, boolean);
+DROP FUNCTION IF EXISTS audit.record();
+DROP TABLE IF EXISTS audit.audit_seal;
+DROP TABLE IF EXISTS audit.audit_log;
+DROP FUNCTION IF EXISTS app.ensure_month_partition(regclass, date);
+DROP FUNCTION IF EXISTS app.business_date(timestamptz);
+DROP FUNCTION IF EXISTS app.current_request_id();
+DROP FUNCTION IF EXISTS app.current_actor_kind();
+DROP FUNCTION IF EXISTS app.current_user_id();
+DROP FUNCTION IF EXISTS app.current_organization();
+DROP SCHEMA IF EXISTS audit CASCADE;
+DROP SCHEMA IF EXISTS app CASCADE;

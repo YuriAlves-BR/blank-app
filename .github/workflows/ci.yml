@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push: { branches: ['**'] }
+  pull_request:
+
+env:
+  # §1.6: nenhum teste toca a rede. Provedores reais nunca são exercitados no CI.
+  PROVIDER_INDEX: fake
+  PROVIDER_PAYMENT: fake
+  PROVIDER_SIGNATURE: fake
+  PROVIDER_STATEMENT: fake
+  PROVIDER_FISCAL: fake
+  PROVIDER_LLM: fake
+  DATABASE_URL: postgres://app_rw:dev@127.0.0.1:5432/imob
+  DATABASE_MIGRATOR_URL: postgres://app_migrator:dev@127.0.0.1:5432/imob
+  DATABASE_SEMANTIC_URL: postgres://app_ro_semantic:dev@127.0.0.1:5432/imob
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: imob
+          TZ: UTC
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Provisionar roles do cluster
+        run: PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d imob -v ON_ERROR_STOP=1 -f db/bootstrap/roles.sql
+
+      - name: Conceder propriedade do banco ao migrator
+        run: PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d imob -c 'ALTER DATABASE imob OWNER TO app_migrator;'
+
+      # §9: migrations reversíveis. `verify` aplica, REVERTE e reaplica cada
+      # migration. Uma migration que só sabe ir para a frente falha aqui, e não
+      # às 3h da manhã de um rollback.
+      - name: Verificar reversibilidade das migrations
+        run: pnpm db:verify
+
+      - run: pnpm db:partitions
+      - run: pnpm db:seed
+
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build

@@ -1,0 +1,58 @@
+# Ambiente de desenvolvimento. Paridade dev/prod: os mesmos contêineres, a mesma
+# versão de PostgreSQL, os mesmos roles (§3.1).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: imob
+      # Fuso do servidor em UTC. A apresentação em America/Sao_Paulo é
+      # responsabilidade da aplicação (§3.3.2) — servidor em fuso local esconde
+      # bugs de conversão em vez de expô-los.
+      TZ: UTC
+    command:
+      - postgres
+      - -c
+      - timezone=UTC
+      - -c
+      - log_min_duration_statement=500
+    ports: ['5432:5432']
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./db/bootstrap:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d imob']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    ports: ['6379:6379']
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      retries: 20
+
+  # S3-compatível com versionamento e Object Lock — imutabilidade probatória dos
+  # documentos assinados (§3.1, §10).
+  minio:
+    image: minio/minio:latest
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345
+    ports: ['9000:9000', '9001:9001']
+    volumes: [minio-data:/data]
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      retries: 20
+
+volumes:
+  db-data:
+  redis-data:
+  minio-data:
