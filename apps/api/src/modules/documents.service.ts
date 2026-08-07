@@ -66,7 +66,13 @@ export interface IngestResult {
   readonly metrics?: ReturnType<typeof extractionMetrics>;
   readonly rejected?: ReadonlyArray<{ fieldKey: string; reason: string }>;
   readonly clauses?: number;
-  readonly atypicalClauses?: ReadonlyArray<{ ordinal: number; heading: string | null; divergence: string }>;
+  readonly atypicalClauses?: ReadonlyArray<{
+    ordinal: number;
+    heading: string | null;
+    /** Tipo classificado da cláusula — o consumidor filtra por ele, não pelo texto. */
+    clauseType: string | null;
+    divergence: string;
+  }>;
   /** §7.3: cláusula esperada pelo template padrão que NÃO apareceu no documento. */
   readonly missingExpectedClauses?: readonly string[];
 }
@@ -269,7 +275,12 @@ export class DocumentsService {
         `SELECT clause_type, reference_text, expected FROM app.clause_template
           WHERE contract_kind = 'lease'`,
       );
-      const atypical: Array<{ ordinal: number; heading: string | null; divergence: string }> = [];
+      const atypical: Array<{
+        ordinal: number;
+        heading: string | null;
+        clauseType: string | null;
+        divergence: string;
+      }> = [];
       const seenTypes = new Set<string>();
       for (const clause of clauses) {
         if (clause.clauseType) seenTypes.add(clause.clauseType);
@@ -290,7 +301,12 @@ export class DocumentsService {
             ? `Cláusula de tipo "${clause.clauseType}" não prevista no template padrão da organização.`
             : null;
         if (isAtypical) {
-          atypical.push({ ordinal: clause.ordinal, heading: clause.heading, divergence: divergence! });
+          atypical.push({
+            ordinal: clause.ordinal,
+            heading: clause.heading,
+            clauseType: clause.clauseType,
+            divergence: divergence!,
+          });
         }
         await tx.query(
           `INSERT INTO app.document_clause

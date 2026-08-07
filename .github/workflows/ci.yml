@@ -78,6 +78,15 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
+      # §7.8: a suíte de avaliação mede o quanto as superfícies de IA ACERTAM,
+      # não apenas se funcionam. Regressão acima do limiar BLOQUEIA o merge —
+      # um pipeline que funciona perfeitamente e extrai o valor errado passa em
+      # todos os testes e falha aqui.
+      - name: Suíte de avaliação (§7.8)
+        env:
+          AUTH_DEV_MODE: 'true'
+        run: pnpm evals
+
       # §1.4: nenhuma fase fecha sem OpenAPI atualizada. O contrato é gerado do
       # código e versionado; se o diff aparecer aqui, é porque alguém mudou a
       # API sem regenerar — e quebra de contrato descoberta no PR custa muito

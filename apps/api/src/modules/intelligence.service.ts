@@ -640,11 +640,35 @@ const brl = (cents: unknown): string =>
     ? 'R$ 0,00'
     : Money.fromCents(asText(cents, 'centavos')).formatBRL();
 
+/**
+ * Marcadores de pergunta sobre o FUTURO.
+ *
+ * Verificados ANTES de qualquer plano, e não como último recurso. A ordem
+ * importa: "qual será a inadimplência no ano que vem" casa com o padrão de
+ * inadimplência, e um planejador que consultasse primeiro devolveria o número
+ * HISTÓRICO — real, correto, e resposta a outra pergunta.
+ *
+ * §7.4 chama isso de aproximação silenciosa e a classifica como a falha mais
+ * grave desta superfície. É pior que recusar porque o número é verdadeiro:
+ * quem recebe não tem motivo para desconfiar dele.
+ *
+ * Projeção existe no sistema — é o simulador (§7.6), que declara cenário e
+ * premissas. O copiloto não o improvisa.
+ */
+const FUTURE_MARKERS =
+  /\b(previs\w*|proje[cç]\w*|futur\w*|estimativ\w*|tendencia\w*|cenario\w*)\b|\bsera\b|\bserao\b|\bvai ser\b|\bano que vem\b|\bproximo (ano|mes|trimestre|semestre)\b|\bproximos \d+ (anos|meses)\b/;
+
 export function planQuery(question: string): QueryPlan | null {
   const q = question
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
+
+  // "quais reajustes vencem nos próximos 30 dias" é CALENDÁRIO, não previsão:
+  // as datas de aniversário já existem no contrato. A exceção é estreita de
+  // propósito — alargá-la traria a projeção de volta pela porta dos fundos.
+  const isScheduledCalendar = /reajust|aniversari|vencimento|vence|termina|garantia/.test(q);
+  if (FUTURE_MARKERS.test(q) && !isScheduledCalendar) return null;
 
   if (/inadimplen|atraso|vencid/.test(q) && /beneficiari/.test(q)) {
     const days = /90/.test(q) ? 90 : /30/.test(q) ? 30 : 60;
@@ -717,7 +741,7 @@ export function planQuery(question: string): QueryPlan | null {
     };
   }
 
-  if (/repasse|proprietari/.test(q)) {
+  if (/repass\w*|proprietari/.test(q)) {
     return {
       intent: 'repasse',
       view: 'vw_repasse',
@@ -778,7 +802,13 @@ function extractUnknownConcepts(question: string): string[] {
   const q = question.toLowerCase();
   const out: string[] = [];
   if (/lucro|ebitda|margem/.test(q)) out.push('resultado consolidado por competência com rateio de overhead');
-  if (/previs|proje[çc]|futur/.test(q)) out.push('projeção — use o simulador (§7.6), não a camada semântica');
+  if (
+    /previs|proje[çc]|futur|estimativ|tendencia|sera|serao|ano que vem|proximo ano/.test(
+      q.normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+    )
+  ) {
+    out.push('projeção — use o simulador (§7.6), não a camada semântica');
+  }
   if (/satisfa|nps|reclama/.test(q)) out.push('métricas de satisfação de locatário');
   if (/funcionari|colaborador|folha/.test(q)) out.push('dados de pessoal — fora do escopo do sistema');
   if (out.length === 0) out.push('nenhuma view da camada semântica cobre os conceitos da pergunta');

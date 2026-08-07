@@ -8,10 +8,12 @@
 | Item | Valor |
 |---|---|
 | Fase corrente | **12 — concluída no backend.** Fases 0–12 do roteiro revisado entregues na API, com os oito critérios de aceite da §14 verificados de ponta a ponta |
-| Próxima fase | 13 — hardening (OpenAPI, lint, E2E Playwright, `evals/`, LGPD, carga) e as telas web das fases 2–12 |
+| Próxima fase | 13 — resta E2E Playwright dos oito fluxos de aceite, ensaio de RPO/RTO, teste de carga no volume alvo e as telas web das fases 10–12 |
 | Fórmulas | 16 registradas, todas com base legal, documentação e teste de catálogo (`packages/core/src/formulas/catalog.test.ts`) |
-| Migrations | 20, todas reversíveis — `pnpm db:verify` aplica, reverte e reaplica |
-| Testes | 216 verdes (80 core, 33 db, 103 api) |
+| Migrations | 21, todas reversíveis — `pnpm db:verify` aplica, reverte e reaplica |
+| Testes | 218 verdes (80 core, 33 db, 105 api) · lint 0 erros · avaliação 5/5 métricas no limiar |
+| Contrato | [`docs/openapi.json`](docs/openapi.json) — 77 rotas, gerado do código e verificado contra desvio no CI |
+| Avaliação | [`evals/`](evals/) — regressão acima do limiar BLOQUEIA o merge (§7.8) |
 | Sessão zero | [`docs/sessao-zero.md`](docs/sessao-zero.md) — **leia antes de codificar** |
 | ADRs | [`docs/adr/`](docs/adr/) |
 | Catálogo de fórmulas | [`docs/formulas/`](docs/formulas/) |

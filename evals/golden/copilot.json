@@ -1,0 +1,67 @@
+{
+  "note": "Perguntas com resposta de referência verificada em SQL sobre a camada semântica. §7.4 exige que toda resposta numérica traga SQL, período, versão do modelo e contagem de linhas.",
+  "cases": [
+    {
+      "id": "rent-roll-vagas",
+      "question": "rent roll das unidades vagas",
+      "expect": {
+        "refused": false,
+        "intent": "rent_roll",
+        "view": "vw_rent_roll"
+      }
+    },
+    {
+      "id": "inadimplencia-aging",
+      "question": "inadimplência acima de 60 dias por beneficiário no último trimestre",
+      "expect": {
+        "refused": false,
+        "intent": "inadimplencia_por_beneficiario",
+        "view": "vw_carteira_por_beneficiario"
+      },
+      "why": "Aceite 7 (§14). O aging por beneficiário vive em vw_carteira_por_beneficiario, que já traz a faixa de 60+ dias por titular do repasse."
+    },
+    {
+      "id": "reajustes-proximos",
+      "question": "quais reajustes vencem nos próximos 30 dias",
+      "expect": {
+        "refused": false,
+        "intent": "reajustes_previstos",
+        "view": "vw_reajustes_previstos"
+      }
+    },
+    {
+      "id": "repasses",
+      "question": "quanto foi repassado por beneficiário",
+      "expect": {
+        "refused": false,
+        "intent": "repasse",
+        "view": "vw_repasse"
+      }
+    },
+    {
+      "id": "recusa-nps",
+      "question": "qual o NPS dos locatários",
+      "expect": {
+        "refused": true,
+        "missingConceptContains": "satisfação"
+      },
+      "why": "O modelo semântico não tem métrica de satisfação. Aproximar por qualquer proxy seria inventar."
+    },
+    {
+      "id": "recusa-previsao",
+      "question": "qual será a inadimplência no ano que vem",
+      "expect": {
+        "refused": true
+      },
+      "why": "Previsão não é consulta. O simulador (§7.6) faz projeção declarada; o copiloto não a improvisa."
+    },
+    {
+      "id": "recusa-fora-do-dominio",
+      "question": "qual a cotação do dólar hoje",
+      "expect": {
+        "refused": true
+      },
+      "why": "Fora do portfólio. Responder exigiria fonte externa que a superfície não tem."
+    }
+  ]
+}

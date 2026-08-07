@@ -849,6 +849,33 @@ describe('ACEITE 8 — monitor determinístico, minuta e trilha de auditoria', (
 });
 
 // ===========================================================================
+  it('EXCEÇÃO: pergunta sobre o FUTURO é recusada, mesmo casando com uma view', async () => {
+    // O caso mais perigoso da superfície: "qual será a inadimplência no ano que
+    // vem" casa com o padrão de inadimplência. Um planejador que consultasse
+    // primeiro devolveria o número HISTÓRICO — real, correto, e resposta a
+    // outra pergunta. §7.4 chama isso de aproximação silenciosa e a classifica
+    // como a falha mais grave possível aqui.
+    const res = await http()
+      .post('/api/copilot/ask')
+      .set(auth())
+      .send({ question: 'qual será a inadimplência no ano que vem' })
+      .expect(201);
+    expect(res.body.refused).toBe(true);
+    expect((res.body.missingConcepts as string[]).join(' ')).toMatch(/simulador/);
+  });
+
+  it('calendário NÃO é previsão: reajustes dos próximos 30 dias são respondidos', async () => {
+    // A guarda de futuro precisa ser estreita. Aniversário de reajuste já está
+    // no contrato: é data conhecida, não projeção.
+    const res = await http()
+      .post('/api/copilot/ask')
+      .set(auth())
+      .send({ question: 'quais reajustes vencem nos próximos 30 dias' })
+      .expect(201);
+    expect(res.body.refused).toBe(false);
+    expect(res.body.provenance.executedSql).toContain('vw_reajustes_previstos');
+  });
+
 describe('SIMULADOR (§7.6, V-05) — mesmas fórmulas, sem persistir efeito', () => {
   it('projeta a substituição de índice sobre o portfólio', async () => {
     const res = await http()

@@ -18,7 +18,8 @@
     "db:verify": "pnpm --filter @imob/db exec tsx src/cli.ts verify",
     "db:partitions": "pnpm --filter @imob/db exec tsx src/cli.ts partitions",
     "db:seed": "pnpm --filter @imob/db exec tsx src/seed.ts",
-    "openapi": "pnpm --filter @imob/api run openapi"
+    "openapi": "pnpm --filter @imob/api run openapi",
+    "evals": "tsx --tsconfig evals/tsconfig.json evals/run.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
