@@ -1,6 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { loadRootEnv } from '@imob/core';
 import { Migrator } from './migrator.js';
+
+// Antes de qualquer leitura de `process.env`: o .env da raiz é a conveniência
+// que o `.env.example` promete, e sem isto ele não era lido por ninguém.
+loadRootEnv();
 
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = resolve(here, '../../../db/migrations');

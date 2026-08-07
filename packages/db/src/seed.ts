@@ -7,7 +7,7 @@
  * renderize uma derivação verdadeira, com as doze publicações de índice
  * referenciadas, e não uma maquete.
  */
-import { CalculationEngine, accumulationWindow, registry } from '@imob/core';
+import { CalculationEngine, accumulationWindow, loadRootEnv, registry } from '@imob/core';
 import { CalculationRepository } from './calculation-repository.js';
 import { Database } from './pool.js';
 import { seedCatalog } from './seed-catalog.js';
@@ -33,6 +33,7 @@ const CPF_B = '11144477735';
 const CNPJ_TENANT = '11222333000181';
 const CNPJ_ORG = '19131243000197';
 
+loadRootEnv();
 const url = process.env.DATABASE_URL ?? 'postgres://app_rw:dev@127.0.0.1:5432/imob';
 const adminUrl =
   process.env.DATABASE_MIGRATOR_URL ?? 'postgres://app_migrator:dev@127.0.0.1:5432/imob';

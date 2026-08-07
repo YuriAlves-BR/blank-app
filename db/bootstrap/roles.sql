@@ -28,3 +28,12 @@ ALTER ROLE app_ro_semantic SET search_path = semantic;
 
 -- A aplicação nunca cria objetos.
 ALTER ROLE app_rw SET search_path = app, semantic, public;
+
+-- O migrator precisa ser DONO do banco, não apenas existir: criar schema exige
+-- CREATE sobre o database, e o PostgreSQL não concede isso a PUBLIC. Sem esta
+-- linha, `docker compose up` sobe um cluster de aparência correta e a primeira
+-- migration falha com permissão negada — o pior momento para descobrir.
+DO $$
+BEGIN
+  EXECUTE format('ALTER DATABASE %I OWNER TO app_migrator', current_database());
+END $$;

@@ -7,6 +7,7 @@
   },
   "scripts": {
     "build": "turbo run build",
+    "setup:dev": "node -e \"const f=require('fs');f.existsSync('.env')||f.copyFileSync('.env.example','.env')\" && pnpm build && pnpm db:migrate && pnpm db:partitions && pnpm db:seed",
     "dev": "turbo run dev",
     "lint": "eslint .",
     "typecheck": "turbo run typecheck",

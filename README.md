@@ -22,13 +22,21 @@ memória de cálculo completa em um clique.
 
 ## Estado
 
-**Fase 0 concluída.** O que existe hoje, verificado contra PostgreSQL 16 real:
+**Fases 0 a 13 entregues.** Os oito critérios de aceite da §14 são verificados na API **e na
+interface**, por 274 testes e 14 fluxos E2E que sobem API e web de verdade.
 
 - **Derivação recuperável (V-01)** — `Calculation` como objeto de primeira classe, particionada,
-  imutável no banco, com passos intermediários e referências navegáveis. Catálogo de nove fórmulas
+  imutável no banco, com passos intermediários e referências navegáveis. Catálogo de 16 fórmulas
   versionadas em semver, com FK do banco impedindo cálculo fora do catálogo.
 - **Motor de reajuste (§5.2)** completo, inclusive a regra que define o produto: **publicação de
   índice faltante bloqueia**, devolve `409` com as competências ausentes e não estima nada.
+- **Financeiro** — competência com prorata e encargos, instrumentos de cobrança, imputação de
+  pagamento parcial, cascata de repasse linha a linha, importação e conciliação de extrato e fatura.
+- **Fiscal (V-07)** — IRRF com memória de cálculo, NFS-e, DIMOB com validação prévia por registro,
+  informe de rendimentos a partir das retenções efetivas.
+- **Camada de inteligência** — extração com citação obrigatória e faixas de autonomia, copiloto que
+  devolve o SQL executado e **recusa** o que o modelo não responde, monitores determinísticos,
+  simulador e redação assistida.
 - **Multi-tenant por RLS** com contexto por transação, verificado por teste que reusa o mesmo socket
   do pool para provar que o contexto não vaza.
 - **Trilha de auditoria append-only** por trigger, com diff em JSONB, particionada, e privilégios que
@@ -43,25 +51,36 @@ memória de cálculo completa em um clique.
   procedência, e a **fita de derivação** da §8.2 renderizando uma `Calculation` real com as doze
   publicações de índice, fonte e horário de coleta.
 
-Fases 1 a 13 (pipeline documental, financeiro completo, conciliação, fiscal, copiloto, simulador,
-portais) **não** foram construídas. O sequenciamento revisado está na Parte C da sessão zero.
+Da fase 13 resta apenas o que exige ambiente provisionado: **teste de carga** no volume da §9 e
+**ensaio de restauração** para comprovar RPO ≤ 15 min / RTO ≤ 2 h. O estado corrente e as
+divergências aprovadas estão em [`CLAUDE.md`](CLAUDE.md).
 
 ## Como executar
 
+Precisa de **Node 22+**, **pnpm 10+** e **Docker**. Rode no terminal da sua máquina, a partir da
+raiz do repositório:
+
 ```bash
+git clone -b claude/sistema-conforme-instrucoes-amudj9 https://github.com/YuriAlves-BR/blank-app
+cd blank-app
 pnpm install
 
-# Banco: Docker Compose, ou um PostgreSQL 16 local
-docker compose up -d db redis minio
-psql -U postgres -d imob -f db/bootstrap/roles.sql   # roles do cluster, uma vez
-
-cp .env.example .env
-pnpm db:migrate      # migrations SQL reversíveis
-pnpm db:partitions   # partições mensais dos próximos 12 meses
-pnpm db:seed         # dados SINTÉTICOS, marcados como tal
-
-pnpm dev             # api :3333 · web :3000
+docker compose up -d db redis minio  # o Compose já aplica db/bootstrap/roles.sql na criação
+pnpm setup:dev                       # .env, build, migrations, partições e seed sintético
+pnpm dev                             # api :3333 · web :3000
 ```
+
+Abra <http://localhost:3000>. Não é preciso rodar `psql`: o `docker-compose.yml` monta
+`db/bootstrap/` em `/docker-entrypoint-initdb.d`, então os três roles e a propriedade do banco são
+provisionados quando o volume é criado. Se você usa um PostgreSQL 16 **local** em vez do Compose,
+aí sim aplique o bootstrap uma vez, como superusuário:
+
+```bash
+psql -U postgres -d imob -f db/bootstrap/roles.sql
+```
+
+> Se o Compose já rodou antes desta versão, o volume antigo não tem a transferência de propriedade
+> e as migrations falham com permissão negada. `docker compose down -v` recria o volume.
 
 Depois do seed, o console imprime a URL da fita de derivação do reajuste que ele calculou de verdade
 — não uma maquete: R$ 11.200,00 × IPCA 12m acumulado = R$ 12.314,62, com as doze publicações
@@ -71,9 +90,12 @@ referenciadas.
 
 ```bash
 pnpm typecheck
+pnpm lint
 pnpm test        # unitários + property-based (fast-check) + integração contra Postgres
+pnpm coverage    # limiar POR MÓDULO da §12; reseeda o banco antes de medir
+pnpm e2e         # Playwright: sobe API + web e percorre os fluxos de aceite
+pnpm evals       # golden sets das superfícies de IA (§7.8)
 pnpm db:verify   # aplica, REVERTE e reaplica cada migration
-pnpm build
 ```
 
 A suíte de propriedades verifica, sobre entradas arbitrárias, exatamente o que a §12.2 exige: a soma

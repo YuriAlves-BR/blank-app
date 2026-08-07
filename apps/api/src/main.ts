@@ -3,11 +3,13 @@ import { writeFileSync } from 'node:fs';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { loadRootEnv } from '@imob/core';
 import { AppModule } from './app.module.js';
 import { loadConfig } from './config.js';
 import { buildOpenApiConfig } from './openapi.js';
 
 async function bootstrap(): Promise<void> {
+  loadRootEnv();
   const config = loadConfig();
   const app = await NestFactory.create(AppModule, { cors: true });
 

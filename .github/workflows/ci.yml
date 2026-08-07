@@ -59,11 +59,14 @@ jobs:
       # faltava compilar.
       - run: pnpm build
 
-      - name: Provisionar roles do cluster
+      # Um passo só, e de propósito: é exatamente o que o `docker-compose.yml`
+      # executa via `/docker-entrypoint-initdb.d` na criação do volume. A
+      # propriedade do banco saiu daqui para dentro do roles.sql — mantê-la como
+      # passo separado do CI fazia o pipeline passar por um caminho que nenhum
+      # desenvolvedor percorre, e a primeira migration falhava só na máquina
+      # dele, com permissão negada.
+      - name: Provisionar cluster (mesmo bootstrap do Compose)
         run: PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d imob -v ON_ERROR_STOP=1 -f db/bootstrap/roles.sql
-
-      - name: Conceder propriedade do banco ao migrator
-        run: PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d imob -c 'ALTER DATABASE imob OWNER TO app_migrator;'
 
       # §9: migrations reversíveis. `verify` aplica, REVERTE e reaplica cada
       # migration. Uma migration que só sabe ir para a frente falha aqui, e não
