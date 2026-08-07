@@ -10,8 +10,9 @@
 | Fase corrente | **12 — concluída no backend.** Fases 0–12 do roteiro revisado entregues na API, com os oito critérios de aceite da §14 verificados de ponta a ponta |
 | Próxima fase | 13 — resta E2E Playwright dos oito fluxos de aceite, ensaio de RPO/RTO, teste de carga no volume alvo e as telas web das fases 10–12 |
 | Fórmulas | 16 registradas, todas com base legal, documentação e teste de catálogo (`packages/core/src/formulas/catalog.test.ts`) |
-| Migrations | 21, todas reversíveis — `pnpm db:verify` aplica, reverte e reaplica |
+| Migrations | 22, todas reversíveis — `pnpm db:verify` aplica, reverte e reaplica |
 | Testes | 218 verdes (80 core, 33 db, 105 api) · lint 0 erros · avaliação 5/5 métricas no limiar |
+| Cobertura | **abaixo do exigido pela §12** — `pnpm coverage` mede com os limiares da spec (85% financeiro, 90% fórmulas); hoje em ~74% de statements. Os limiares NÃO foram rebaixados, e o passo do CI é informativo até a suíte alcançá-los |
 | Contrato | [`docs/openapi.json`](docs/openapi.json) — 77 rotas, gerado do código e verificado contra desvio no CI |
 | Avaliação | [`evals/`](evals/) — regressão acima do limiar BLOQUEIA o merge (§7.8) |
 | Sessão zero | [`docs/sessao-zero.md`](docs/sessao-zero.md) — **leia antes de codificar** |
