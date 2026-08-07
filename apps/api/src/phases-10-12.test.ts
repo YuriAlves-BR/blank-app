@@ -561,6 +561,20 @@ describe('Fase 11 — fiscal (§6.9, V-07)', () => {
       .set(auth())
       .expect(200);
     expect(report.body.record_count).toBe(res.body.recordCount);
+
+    // A listagem é a porta de entrada da tela: sem ela, o relatório de
+    // validação só é alcançável por quem guardou o id da chamada que o gerou —
+    // e o valor de versionar por geração (C-10) é justamente poder voltar ao
+    // relatório anterior depois de reprocessar.
+    const runs = await http().get('/api/tax/dimob').set(auth()).expect(200);
+    const listed = (runs.body as Array<{ id: string; fiscal_year: number; generation: number }>)
+      .find((r) => r.id === res.body.dimobRunId);
+    expect(listed).toBeTruthy();
+    expect(listed!.fiscal_year).toBe(2026);
+    expect(listed!.generation).toBeGreaterThanOrEqual(1);
+
+    const outroExercicio = await http().get('/api/tax/dimob?year=2019').set(auth()).expect(200);
+    expect(outroExercicio.body).toHaveLength(0);
   });
 
   it('EXCEÇÃO: sem layout vigente para o exercício, a DIMOB BLOQUEIA', async () => {
@@ -737,6 +751,24 @@ describe('Fase 12 — migração assistida (V-10, §6.1)', () => {
       .expect(201);
     expect(res.body.state).toBe('concluida');
     expect(res.body.declaredBy).toBe(USER);
+
+    // A listagem traz os três blocos da §6.1.5 já contados, porque é isso que a
+    // tela precisa mostrar antes de o operador abrir qualquer lote: onde está o
+    // trabalho que sobrou.
+    const lotes = await http().get('/api/migration/batches').set(auth()).expect(200);
+    const lote = (
+      lotes.body as Array<{
+        id: string;
+        state: string;
+        opening_balance_declared: boolean;
+        confiante: string;
+        nao_inferido: string;
+      }>
+    ).find((b) => b.id === batchId);
+    expect(lote).toBeTruthy();
+    expect(lote!.state).toBe('concluida');
+    expect(lote!.opening_balance_declared).toBe(true);
+    expect(Number(lote!.confiante)).toBeGreaterThan(0);
   });
 
   it('EXCEÇÃO: planilha com uma linha só é recusada', async () => {
@@ -858,6 +890,13 @@ describe('Fase 12 — IFRS 16 (V-09, §5.7)', () => {
       .set(auth())
       .expect(200);
     expect(previous.body.lines).toHaveLength(36);
+
+    // A listagem mostra a mensuração VIGENTE, não o histórico: somar o passivo
+    // de todas as linhas contaria o mesmo arrendamento duas vezes no balanço.
+    const vigentes = await http().get('/api/ifrs16/measurements').set(auth()).expect(200);
+    const ids = (vigentes.body as Array<{ id: string }>).map((m) => m.id);
+    expect(ids).toContain(res.body.measurementId);
+    expect(ids).not.toContain(measurementId);
   });
 });
 

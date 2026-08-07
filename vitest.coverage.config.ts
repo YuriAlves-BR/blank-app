@@ -15,6 +15,14 @@ import { defineConfig } from 'vitest/config';
  * A execução é única e cobre os três pacotes juntos: os testes de aceite vivem
  * em `apps/api` mas exercitam `packages/core`, e medir cada pacote isolado
  * atribuiria zero ao motor de cálculo que eles de fato percorrem.
+ *
+ * PRÉ-CONDIÇÃO: banco recém-semeado. Os testes de aceite (§14) percorrem o
+ * portfólio do seed com identificadores fixos — o contrato LOC-0142, a
+ * competência 06/2026 — e afirmam sobre o estado que aquele roteiro produz.
+ * Rodá-los sobre um banco onde eles JÁ rodaram é medir outro cenário: o título
+ * já liquidado, a pendência já resolvida, o repasse já emitido. Por isso o
+ * script `coverage` chama `db:refresh` antes; não é assepsia, é a diferença
+ * entre medir o roteiro e medir seu resíduo.
  */
 export default defineConfig({
   test: {

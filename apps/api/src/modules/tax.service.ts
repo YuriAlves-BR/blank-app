@@ -474,6 +474,30 @@ export class TaxService {
     });
   }
 
+  /**
+   * Gerações DIMOB do exercício, mais recente primeiro.
+   *
+   * A tela precisa de uma porta de entrada: sem listagem, o relatório de
+   * validação só é alcançável por quem guardou o `dimobRunId` da chamada que o
+   * produziu — e o valor da reexecução por geração (C-10) é justamente poder
+   * voltar ao relatório anterior.
+   */
+  async listDimobRuns(req: RequestWithTenant, fiscalYear?: string): Promise<unknown[]> {
+    const tenant = requireTenant(req);
+    return this.db.withTenant(tenant, (tx) =>
+      tx.query(
+        `SELECT d.id, d.fiscal_year, d.layout_version, d.state, d.generation,
+                d.record_count, d.inconsistency_count, d.created_at,
+                le.legal_name AS legal_entity
+           FROM app.dimob_run d
+           LEFT JOIN app.legal_entity le ON le.id = d.legal_entity_id
+          WHERE ($1::int IS NULL OR d.fiscal_year = $1)
+          ORDER BY d.fiscal_year DESC, d.created_at DESC`,
+        [fiscalYear ? Number(fiscalYear) : null],
+      ),
+    );
+  }
+
   /** Total retido por competência — confere o razão contra o que foi declarado. */
   async withholdingSummary(req: RequestWithTenant, fiscalYear: number): Promise<unknown> {
     const tenant = requireTenant(req);
@@ -504,6 +528,11 @@ export class TaxController {
   @Post('tax/dimob')
   prepareDimob(@Req() req: RequestWithTenant, @Body() body: DimobDto): Promise<unknown> {
     return this.service.prepareDimob(req, body);
+  }
+
+  @Get('tax/dimob')
+  dimobRuns(@Req() req: RequestWithTenant, @Query('year') year?: string): Promise<unknown[]> {
+    return this.service.listDimobRuns(req, year);
   }
 
   @Get('tax/dimob/:id')

@@ -597,6 +597,51 @@ export class LifecycleService {
     });
   }
 
+  /** Lotes de migração, para a tela ter porta de entrada no relatório. */
+  async listBatches(req: RequestWithTenant): Promise<unknown[]> {
+    const tenant = requireTenant(req);
+    return this.db.withTenant(tenant, (tx) =>
+      tx.query(
+        `SELECT b.id, b.name, b.source_system, b.state, b.opening_balance_declared,
+                b.created_at,
+                count(r.id) FILTER (WHERE r.block = 'confiante')::text  AS confiante,
+                count(r.id) FILTER (WHERE r.block = 'ressalva')::text   AS ressalva,
+                count(r.id) FILTER (WHERE r.block = 'nao_inferido')::text AS nao_inferido
+           FROM app.migration_batch b
+           LEFT JOIN app.migration_record r ON r.migration_batch_id = b.id
+          GROUP BY b.id, b.name, b.source_system, b.state,
+                   b.opening_balance_declared, b.created_at
+          ORDER BY b.created_at DESC`,
+      ),
+    );
+  }
+
+  /**
+   * Mensurações IFRS 16 vigentes, uma por contrato.
+   *
+   * `supersedes_id IS NULL` na coluna de quem sucede: a remensuração cria linha
+   * nova e aponta para a anterior, de modo que a mensuração atual é aquela que
+   * ninguém sucedeu. Listar todas misturaria o passivo reconhecido hoje com o
+   * de exercícios encerrados (§5.7).
+   */
+  async listMeasurements(req: RequestWithTenant): Promise<unknown[]> {
+    const tenant = requireTenant(req);
+    return this.db.withTenant(tenant, (tx) =>
+      tx.query(
+        `SELECT m.id, c.code AS contract_code,
+                to_char(m.measurement_date,'YYYY-MM-DD') AS measurement_date,
+                m.reason, m.incremental_rate::text, m.term_months,
+                m.fixed_payment_cents::text, m.liability_cents::text,
+                m.rou_asset_cents::text, m.calculation_id, m.supersedes_id
+           FROM app.lease_measurement m
+           JOIN app.contract c ON c.id = m.contract_id
+          WHERE NOT EXISTS (
+            SELECT 1 FROM app.lease_measurement s WHERE s.supersedes_id = m.id)
+          ORDER BY m.measurement_date DESC`,
+      ),
+    );
+  }
+
   /** Cronograma exportável para a contabilidade (§5.7). */
   async leaseSchedule(req: RequestWithTenant, measurementId: string): Promise<unknown> {
     const tenant = requireTenant(req);
@@ -975,6 +1020,11 @@ export class LifecycleController {
     return this.service.reconcile(req, id, body);
   }
 
+  @Get('migration/batches')
+  batches(@Req() req: RequestWithTenant): Promise<unknown[]> {
+    return this.service.listBatches(req);
+  }
+
   @Get('migration/batches/:id')
   batchReport(@Req() req: RequestWithTenant, @Param('id') id: string): Promise<unknown> {
     return this.service.batchReport(req, id);
@@ -992,6 +1042,11 @@ export class LifecycleController {
   @Post('ifrs16/measurements')
   measure(@Req() req: RequestWithTenant, @Body() body: Ifrs16Dto): Promise<unknown> {
     return this.service.measureLease(req, body);
+  }
+
+  @Get('ifrs16/measurements')
+  measurements(@Req() req: RequestWithTenant): Promise<unknown[]> {
+    return this.service.listMeasurements(req);
   }
 
   @Get('ifrs16/measurements/:id')

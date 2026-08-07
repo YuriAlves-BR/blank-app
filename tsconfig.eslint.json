@@ -28,6 +28,9 @@
     "apps/api/src/**/*.ts",
     "apps/web/src/**/*.ts",
     "apps/web/src/**/*.tsx",
-    "evals/**/*.ts"
+    "evals/**/*.ts",
+    "e2e/**/*.ts",
+    "playwright.config.ts",
+    "vitest.coverage.config.ts"
   ]
 }

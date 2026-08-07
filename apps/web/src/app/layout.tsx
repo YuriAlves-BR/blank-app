@@ -17,6 +17,9 @@ const NAV = [
   { href: '/contratos/00000000-0000-4000-8000-000000000030', label: 'Contratos', hint: 'LOC-0142' },
   { href: '/documentos/revisao', label: 'Documentos', hint: 'fila de revisão' },
   { href: '/financeiro', label: 'Financeiro', hint: 'a receber · derivação' },
+  { href: '/operacoes', label: 'Operações', hint: 'chamados · jurídico' },
+  { href: '/fiscal', label: 'Fiscal', hint: 'IRRF · DIMOB' },
+  { href: '/migracao', label: 'Migração', hint: 'reconciliação · IFRS 16' },
   { href: '/copiloto', label: 'Análise', hint: 'copiloto com SQL exposto' },
 ] as const;
 
@@ -38,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 Gestão Imobiliária
               </div>
               <div style={{ fontSize: '0.6875rem', color: 'var(--slate)', marginTop: '0.125rem' }}>
-                Fases 0–12 · derivação recuperável
+                Fases 0–13 · derivação recuperável
               </div>
             </div>
             <ul style={{ listStyle: 'none', margin: 0, padding: '0.5rem 0' }}>

@@ -78,18 +78,36 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
-      # §12: os limiares de cobertura são os da especificação (85% nos módulos
-      # financeiros, 90% no catálogo de fórmulas) e NÃO foram rebaixados para
-      # caber no que existe hoje. A cobertura atual fica abaixo deles, e o passo
-      # é informativo por enquanto: o número aparece em toda execução, para que
-      # a lacuna seja medida em vez de esquecida. Vira bloqueante quando a
-      # suíte alcançar o limiar — rebaixar a régua seria declarar cumprida uma
-      # exigência que não foi.
-      - name: Cobertura (§12 — informativo até alcançar o limiar)
-        continue-on-error: true
+      # §12: limiar POR MÓDULO — 85% nos serviços financeiros e contratuais,
+      # 90% no catálogo de fórmulas. Por módulo e não global de propósito: um
+      # número global de 85% pode ser atingido cobrindo exaustivamente o que é
+      # fácil enquanto a cascata de repasse fica em 40%.
+      #
+      # BLOQUEANTE. Os limiares são os da especificação, não os que couberam.
+      - name: Cobertura (§12)
         env:
           AUTH_DEV_MODE: 'true'
         run: pnpm coverage
+
+      # §12.5: E2E dos fluxos de aceite. Os testes de API verificam que o
+      # cálculo está certo; estes verificam que ele CHEGA À TELA. Um endpoint
+      # que devolve `calculationId` e uma interface que exibe o número sem
+      # oferecer o caminho até a memória de cálculo reintroduzem a caixa-preta
+      # que a V-01 elimina — com a API verde o tempo todo.
+      - name: E2E dos fluxos de aceite (§12.5)
+        env:
+          AUTH_DEV_MODE: 'true'
+        run: |
+          npx playwright install --with-deps chromium
+          pnpm e2e
+
+      - name: Rastro do Playwright quando o E2E falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-trace
+          path: test-results/
+          retention-days: 7
 
       # §7.8: a suíte de avaliação mede o quanto as superfícies de IA ACERTAM,
       # não apenas se funcionam. Regressão acima do limiar BLOQUEIA o merge —

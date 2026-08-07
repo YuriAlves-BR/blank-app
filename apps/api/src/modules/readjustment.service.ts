@@ -48,6 +48,8 @@ export interface ReadjustmentPreview {
   readonly calculationId?: string;
   readonly amendmentId?: string;
   readonly persisted: boolean;
+  /** Verdadeiro quando o aniversário já havia sido aplicado (§3.3.4). */
+  readonly deduplicated?: boolean;
 }
 
 @Injectable()
@@ -190,6 +192,35 @@ export class ReadjustmentService {
 
       if (!options.apply) return preview;
 
+      // IDEMPOTÊNCIA DO ANIVERSÁRIO (§3.3.4).
+      //
+      // A base do reajuste é o último valor reajustado, e aplicar move
+      // `last_readjusted_on`. Sem esta guarda, aplicar DUAS vezes o mesmo
+      // aniversário reajustaria o valor já reajustado — o aumento COMPÕE, e o
+      // resultado é um aluguel que ninguém consegue explicar a partir do
+      // contrato. Um clique duplo na tela bastaria.
+      const already = await tx.maybeOne<{
+        id: string;
+        calculation_id: string;
+        calculation_computed_at: Date;
+      }>(
+        `SELECT id, calculation_id, calculation_computed_at
+           FROM app.contract_amendment
+          WHERE contract_id = $1 AND kind = 'reajuste' AND effective_from = $2::date
+            AND state <> 'cancelado'
+          ORDER BY sequence DESC LIMIT 1`,
+        [contract.id, anniversaryOn],
+      );
+      if (already) {
+        return {
+          ...preview,
+          calculationId: already.calculation_id,
+          amendmentId: already.id,
+          persisted: true,
+          deduplicated: true,
+        };
+      }
+
       // §5.2 passos 6 e 7: materializa a Calculation e gera o aditivo em
       // PROPOSTA. O sistema não homologa sozinho.
       const persisted = await this.calculations.persist(tx, draft);
@@ -298,6 +329,24 @@ export class ReadjustmentController {
     @Body() body: { anniversaryOn?: string } = {},
   ): Promise<ReadjustmentPreview> {
     return this.service.run(req, id, { apply: false, anniversaryOn: body.anniversaryOn });
+  }
+
+  /**
+   * Coleta de publicações de índice (§4.7).
+   *
+   * O método existia sem rota — a coleta automatizada que a §4.7 exige só era
+   * alcançável pelo seed. Um agendador não consegue chamar o que não está
+   * exposto, e o reajuste dependeria de alguém lembrar de popular a tabela.
+   */
+  @Post('/indices/:code/collect')
+  collect(
+    @Req() req: RequestWithTenant,
+    @Param('code') code: string,
+    @Body() body: { from: string; to: string },
+  ): Promise<{ indexCode: string; inserted: number; from: string; to: string }> {
+    return this.service
+      .collect(req, code, body.from, body.to)
+      .then((inserted) => ({ indexCode: code, inserted, from: body.from, to: body.to }));
   }
 
   @Post(':id/readjustment/apply')

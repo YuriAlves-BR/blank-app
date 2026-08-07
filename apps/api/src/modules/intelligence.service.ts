@@ -293,8 +293,12 @@ export class IntelligenceService {
     const tenant = requireTenant(req);
     return this.db.withTenant(tenant, async (tx) => {
       const row = await tx.maybeOne(
+        // Devolve QUEM aprovou e QUANDO: §7.1 trata a confirmação humana como o
+        // registro de responsabilidade, e omiti-la da resposta obrigaria a
+        // interface a uma segunda consulta para mostrar o que já foi decidido.
         `UPDATE app.draft SET state = 'aprovado', approved_by = $2, approved_at = now()
-          WHERE id = $1 AND state IN ('rascunho','revisado') RETURNING id, state`,
+          WHERE id = $1 AND state IN ('rascunho','revisado')
+        RETURNING id, state, approved_by, approved_at`,
         [id, tenant.userId ?? null],
       );
       if (!row) throw new NotFoundException(`rascunho ${id} não encontrado ou já aprovado`);
@@ -429,6 +433,16 @@ export class IntelligenceService {
     },
   ): Promise<unknown> {
     const tenant = requireTenant(req);
+    // Cenário sem premissas é cenário sem conteúdo, e a ausência derrubava o
+    // endpoint com TypeError em vez de dizer o que faltava. O simulador é uma
+    // ferramenta do copiloto (§7.4): erro de entrada precisa ser acionável.
+    if (!body?.name?.trim() || !body.kind) {
+      throw new BadRequestException({
+        code: 'SCENARIO_INCOMPLETE',
+        message: 'cenário exige `name` e `kind`',
+      });
+    }
+    const assumptions: Record<string, unknown> = body.assumptions ?? {};
     const horizon = body.horizonMonths ?? 12;
 
     return this.db.withTenant(tenant, async (tx) => {
@@ -453,10 +467,10 @@ export class IntelligenceService {
         [body.scope?.contractIds ?? null, body.scope?.indexCode ?? null],
       );
 
-      const trajectory = (body.assumptions.monthlyPercents as number[] | undefined) ?? null;
-      const targetIndex = body.assumptions.targetIndexCode as string | undefined;
-      const vacancyIds = new Set((body.assumptions.vacantContractIds as string[]) ?? []);
-      const newFeePercent = body.assumptions.adminFeePercent as string | undefined;
+      const trajectory = (assumptions.monthlyPercents as number[] | undefined) ?? null;
+      const targetIndex = assumptions.targetIndexCode as string | undefined;
+      const vacancyIds = new Set((assumptions.vacantContractIds as string[]) ?? []);
+      const newFeePercent = assumptions.adminFeePercent as string | undefined;
 
       const lines: Array<Record<string, unknown>> = [];
       let baselineAnnual = Money.ZERO;
@@ -561,7 +575,7 @@ export class IntelligenceService {
            RETURNING id`,
           [
             tenant.organizationId, body.name, body.kind, JSON.stringify(body.scope ?? {}),
-            JSON.stringify(body.assumptions), horizon,
+            JSON.stringify(assumptions), horizon,
             JSON.stringify({ annualCents: baselineAnnual.toString() }),
             JSON.stringify(result), tenant.userId ?? null,
           ],

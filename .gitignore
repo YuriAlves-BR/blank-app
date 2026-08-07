@@ -41,3 +41,8 @@ Thumbs.db
 # Armazenamento local de objetos em desenvolvimento (fake de S3)
 /storage/
 /tmp/
+
+# Artefatos do Playwright: rastro e captura são diagnóstico de UMA execução.
+test-results/
+playwright-report/
+blob-report/

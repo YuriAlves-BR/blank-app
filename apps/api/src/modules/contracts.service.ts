@@ -287,6 +287,15 @@ export class ContractsService {
     }
 
     return this.db.withTenant(tenant, async (tx) => {
+      // Sem esta conferência o documento inexistente só falharia na FK do
+      // envelope — 500 com mensagem de constraint em vez de 404 com o id que
+      // não existe. O integrador recebe o erro do banco, não o do domínio.
+      const document = await tx.maybeOne<{ id: string }>(
+        'SELECT id FROM app.document WHERE id = $1 AND deleted_at IS NULL',
+        [documentId],
+      );
+      if (!document) throw new NotFoundException(`documento ${documentId} não encontrado`);
+
       const signers = await tx.query<{ legal_name: string; tax_id: string; email: string | null }>(
         `SELECT p.legal_name, p.tax_id, (p.contacts -> 0 ->> 'email') AS email
            FROM app.contract_party cp JOIN app.party p ON p.id = cp.party_id

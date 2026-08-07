@@ -18,12 +18,15 @@
     "db:verify": "pnpm --filter @imob/db exec tsx src/cli.ts verify",
     "db:partitions": "pnpm --filter @imob/db exec tsx src/cli.ts partitions",
     "db:seed": "pnpm --filter @imob/db exec tsx src/seed.ts",
+    "db:refresh": "pnpm db:reset && pnpm db:migrate && pnpm db:partitions && pnpm db:seed",
     "openapi": "pnpm --filter @imob/api run openapi",
     "evals": "tsx --tsconfig evals/tsconfig.json evals/run.ts",
-    "coverage": "vitest run --config vitest.coverage.config.ts --coverage"
+    "coverage": "pnpm db:refresh && vitest run --config vitest.coverage.config.ts --coverage",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.62.1",
     "@types/node": "^22.15.3",
     "@vitest/coverage-v8": "^4.1.10",
     "eslint": "^10.8.0",
