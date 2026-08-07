@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Ribbon, RibbonReference, RibbonStep } from '@/lib/api';
-import { formatDate, formatDateTime } from '@/lib/api';
+import { displayValue, formatDate, formatDateTime } from '@/lib/api';
 
 /**
  * A FITA DE DERIVAÇÃO — elemento assinatura da §8.2.
@@ -163,7 +163,7 @@ function StepDetail({
   if (step.key === 'deflation_floor') {
     return (
       <div style={{ ...style, color: 'var(--brass)' }}>
-        fator bruto {String(step.detail?.rawFactor ?? '')} — cláusula veda redução do aluguel
+        fator bruto {displayValue(step.detail?.rawFactor, '')} — cláusula veda redução do aluguel
       </div>
     );
   }
@@ -172,13 +172,13 @@ function StepDetail({
     return (
       <div style={style}>
         valor exato antes do arredondamento único:{' '}
-        <span className="mono">{String(step.detail.exact)}</span>
+        <span className="mono">{displayValue(step.detail.exact)}</span>
       </div>
     );
   }
 
   if (step.key === 'base' && step.detail?.criterion) {
-    return <div style={style}>{String(step.detail.criterion)}</div>;
+    return <div style={style}>{displayValue(step.detail.criterion)}</div>;
   }
 
   return null;

@@ -151,5 +151,10 @@ export class Money {
   }
 }
 
-export const money = Money.fromCents;
+/**
+ * Atalho de construção. A seta preserva o `this` da classe — exportar o método
+ * solto o desvincularia, e `money(100)` falharia em runtime com um erro que não
+ * menciona nem `Money` nem `fromCents`.
+ */
+export const money = (cents: bigint | number | string): Money => Money.fromCents(cents);
 export { ONE, ZERO };

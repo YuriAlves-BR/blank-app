@@ -1,0 +1,24 @@
+{
+  // Projeto usado APENAS por lint e typecheck de verificação.
+  //
+  // Os tsconfigs de build excluem `*.test.ts` de propósito — teste não entra em
+  // `dist`. O efeito colateral era que os testes ficavam fora de qualquer
+  // projeto TypeScript: nem typecheck nem lint com informação de tipo os
+  // alcançavam. Um teste que não compila é um teste que pode estar afirmando
+  // qualquer coisa.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowJs": false,
+    "jsx": "preserve",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "paths": {
+      "@imob/core": ["./packages/core/src/index.ts"],
+      "@imob/db": ["./packages/db/src/index.ts"],
+      "@/*": ["./apps/web/src/*"]
+    },
+    "baseUrl": "."
+  },
+  "include": ["packages/*/src/**/*.ts", "apps/api/src/**/*.ts", "apps/web/src/**/*.ts", "apps/web/src/**/*.tsx"]
+}

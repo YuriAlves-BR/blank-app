@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
   CalculationEngine,
-  type CalculationDraft,
   Money,
   addMonths,
   competenceOf,
@@ -171,7 +170,6 @@ export class FinanceService {
 
         // --- Aluguel, com prorata quando a vigência não cobre o mês inteiro --
         const monthStart = competence;
-        const monthEnd = addMonths(competence, 1);
         const from = contract.valid_from > monthStart ? contract.valid_from : monthStart;
         const lastDayOfMonth = `${competence.slice(0, 8)}${String(daysInMonthOf(competence)).padStart(2, '0')}`;
         const to = contract.valid_to < lastDayOfMonth ? contract.valid_to : lastDayOfMonth;
@@ -437,7 +435,7 @@ export class FinanceService {
           if (draft.output.money!.isZero) continue;
           const persisted = await this.calculations.persist(tx, draft);
           await this.addChargeItem(tx, tenant.organizationId, receivableId, {
-            kind: key as 'multa' | 'juros',
+            kind: key,
             description: key === 'multa' ? 'multa por atraso' : 'juros de mora',
             amountCents: draft.output.money!,
             incideIrrf: false,

@@ -7,7 +7,7 @@
  * renderize uma derivação verdadeira, com as doze publicações de índice
  * referenciadas, e não uma maquete.
  */
-import { CalculationEngine, Money, accumulationWindow, registry } from '@imob/core';
+import { CalculationEngine, accumulationWindow, registry } from '@imob/core';
 import { CalculationRepository } from './calculation-repository.js';
 import { Database } from './pool.js';
 import { seedCatalog } from './seed-catalog.js';

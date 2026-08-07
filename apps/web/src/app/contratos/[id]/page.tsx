@@ -8,6 +8,7 @@ import {
   type ContractField,
   type Ribbon,
   api,
+  displayValue,
   formatBRL,
   formatDate,
 } from '@/lib/api';
@@ -323,9 +324,9 @@ function SectionCard({
  */
 function formatFieldValue(value: unknown, dataType: ContractField['data_type']): string {
   if (value === null || value === undefined) return '—';
-  if (dataType === 'money') return formatBRL(String(value));
-  if (dataType === 'percent') return `${String(value).replace('.', ',')}%`;
-  if (dataType === 'date') return String(value).replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3/$2/$1');
+  if (dataType === 'money') return formatBRL(displayValue(value, '0'));
+  if (dataType === 'percent') return `${displayValue(value).replace('.', ',')}%`;
+  if (dataType === 'date') return displayValue(value).replace(/(\d{4})-(\d{2})-(\d{2})/g, '$3/$2/$1');
   if (typeof value === 'string') return value;
   if (typeof value === 'number') return String(value);
   if (typeof value === 'boolean') return value ? 'sim' : 'não';

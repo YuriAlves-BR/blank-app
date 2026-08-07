@@ -1,8 +1,17 @@
 name: CI
 
 on:
-  push: { branches: ['**'] }
+  # `push` restrito ao ramo principal e `pull_request` para o resto: com
+  # `push: ['**']` os dois gatilhos disparavam para o mesmo commit de um ramo
+  # com PR aberto, dobrando o custo do CI e a quantidade de notificação.
+  push: { branches: [main, master] }
   pull_request:
+
+# Um push novo cancela a execução anterior do mesmo ramo. Resultado de CI sobre
+# um commit já superado não informa nada e ainda ocupa fila.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   # §1.6: nenhum teste toca a rede. Provedores reais nunca são exercitados no CI.
@@ -66,4 +75,5 @@ jobs:
       - run: pnpm db:seed
 
       - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm test

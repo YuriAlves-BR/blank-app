@@ -14,7 +14,6 @@ import {
 } from '../calculation.js';
 import { accumulationWindow, longCompetence, shortCompetence } from '../dates.js';
 import { Decimal, HUNDRED, ONE } from '../money/decimal.js';
-import { Money } from '../money/money.js';
 
 /**
  * Motor de reajuste por índice acumulado (§5.2).

@@ -12,8 +12,8 @@ import {
   Req,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Money } from '@imob/core';
-import { Database, type Tx } from '@imob/db';
+import { Money, asTextOr } from '@imob/core';
+import { Database } from '@imob/db';
 import { type IFiscalProvider, PORT_TOKENS } from '../domain/ports/index.js';
 import { type RequestWithTenant, requireTenant } from '../infrastructure/http/tenant.js';
 
@@ -205,7 +205,7 @@ export class TaxService {
          RETURNING id, generation`,
         [
           tenant.organizationId, body.legalEntityId, body.fiscalYear,
-          String(layout.payload.version ?? layout.version), layout.id, tenant.userId ?? null,
+          asTextOr(layout.payload.version, String(layout.version), 'tax.dimob.layout.version'), layout.id, tenant.userId ?? null,
         ],
       );
       // Reexecutar a validação NÃO apaga a anterior: grava uma geração nova
@@ -320,7 +320,7 @@ export class TaxService {
         dimobRunId: run.id,
         generation: run.generation,
         fiscalYear: body.fiscalYear,
-        layoutVersion: String(layout.payload.version ?? layout.version),
+        layoutVersion: asTextOr(layout.payload.version, String(layout.version), 'tax.dimob.layout.version'),
         state,
         recordCount: rows.length,
         inconsistencyCount: inconsistent,

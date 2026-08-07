@@ -5,6 +5,7 @@ import {
   TransitionGuardError,
   assertTransition,
   allowedTransitions,
+  stringifyUnknown,
 } from '@imob/core';
 import { Database, type Tx } from '@imob/db';
 import {
@@ -454,7 +455,9 @@ export function renderTemplate(
       missing.push(path);
       return `{{${path}}}`;
     }
-    return String(value);
+    // O contexto vem de linha de banco: um objeto aqui viraria "[object Object]"
+    // DENTRO de um contrato. Serializar deixa o defeito visível na revisão.
+    return stringifyUnknown(value);
   });
   return { rendered, missing: [...new Set(missing)] };
 }

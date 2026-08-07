@@ -292,7 +292,7 @@ export function moneyOutput(value: Money, rounding: Rounding): FormulaOutput {
 
 export const zMoneyCents = z
   .union([z.bigint(), z.number().int(), z.string().regex(/^-?\d+$/)])
-  .transform((v) => Money.fromCents(v as bigint | number | string));
+  .transform((v) => Money.fromCents(v));
 
 export const zDecimal = z
   .union([z.instanceof(Decimal), z.number(), z.string()])

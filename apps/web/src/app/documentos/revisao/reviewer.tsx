@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { displayValue } from '@/lib/api';
 import type { QueueField } from './page';
 
 /**
@@ -140,7 +141,7 @@ function FieldRow({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [correcting, setCorrecting] = useState(false);
-  const [draft, setDraft] = useState(String(field.proposed_value ?? ''));
+  const [draft, setDraft] = useState(displayValue(field.proposed_value, ''));
   const [error, setError] = useState<string | null>(null);
 
   const color =
@@ -150,7 +151,7 @@ function FieldRow({
         ? 'var(--brass)'
         : 'var(--slate)';
 
-  const diverges = correcting && draft !== String(field.proposed_value ?? '');
+  const diverges = correcting && draft !== displayValue(field.proposed_value, '');
 
   function resolve(action: 'aceitar' | 'corrigir' | 'rejeitar'): void {
     setError(null);
@@ -164,7 +165,7 @@ function FieldRow({
         const body: unknown = await res.json().catch(() => null);
         setError(
           body && typeof body === 'object' && 'message' in body
-            ? String((body as { message: unknown }).message)
+            ? String((body).message)
             : `falha ao resolver o campo (HTTP ${res.status})`,
         );
         return;
@@ -200,7 +201,7 @@ function FieldRow({
       </div>
 
       <div className="amount" style={{ fontSize: '0.875rem', margin: '0.375rem 0' }}>
-        {String(field.proposed_value ?? '—')}
+        {displayValue(field.proposed_value)}
       </div>
 
       {field.criticality === 'blocking' ? (
@@ -244,7 +245,7 @@ function FieldRow({
               }}
             >
               <div style={{ color: 'var(--brass)' }}>
-                extraído: <span className="mono">{String(field.proposed_value ?? '—')}</span>
+                extraído: <span className="mono">{displayValue(field.proposed_value)}</span>
               </div>
               <div>
                 digitado: <span className="mono">{draft}</span>

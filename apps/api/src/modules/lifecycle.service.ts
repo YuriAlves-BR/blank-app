@@ -1,6 +1,5 @@
 import {
   CalculationEngine,
-  Money,
   buildSchedule,
   cleanDescriptor,
   competenceOf,
@@ -929,7 +928,7 @@ export class LifecycleService {
     for (let i = 0; i < Math.min(5, lines.length); i++) {
       const fields = this.split(lines[i]!, sep);
       if (fields.length < 2) continue;
-      const numeric = fields.filter((f) => /^[\d.,\/-]+$/.test(f.trim())).length;
+      const numeric = fields.filter((f) => /^[\d.,/-]+$/.test(f.trim())).length;
       if (numeric / fields.length < 0.3) return i;
     }
     return 0;

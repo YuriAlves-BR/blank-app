@@ -6,6 +6,7 @@ import {
   addMonths,
   competenceOf,
   Decimal,
+  asText,
   registry,
 } from '@imob/core';
 import { Database, type Tx } from '@imob/db';
@@ -226,7 +227,7 @@ export class IntelligenceService {
 
       // O LLM refina, e a indisponibilidade dele NÃO impede a minuta: sem
       // provedor, o texto do template renderizado já é entregável (§7.1).
-      let finalBody = rendered;
+      const finalBody = rendered;
       let invocationId: string | null = null;
       const caps = await this.llm.capabilities();
       if (caps.available) {
@@ -637,7 +638,7 @@ interface QueryPlan {
 const brl = (cents: unknown): string =>
   cents === null || cents === undefined
     ? 'R$ 0,00'
-    : Money.fromCents(String(cents)).formatBRL();
+    : Money.fromCents(asText(cents, 'centavos')).formatBRL();
 
 export function planQuery(question: string): QueryPlan | null {
   const q = question
@@ -659,7 +660,7 @@ export function planQuery(question: string): QueryPlan | null {
       periodFrom: addMonths(competenceOf(new Date().toISOString().slice(0, 10)), -3),
       periodTo: competenceOf(new Date().toISOString().slice(0, 10)),
       summarize: (rows) => {
-        const total = rows.reduce((a, r) => a + BigInt(String(r.aberto_60_mais_cents ?? 0)), 0n);
+        const total = rows.reduce((a, r) => a + BigInt(asText(r.aberto_60_mais_cents ?? 0, 'aberto_60_mais_cents')), 0n);
         return rows.length === 0
           ? `Nenhum beneficiário com saldo acima de ${days} dias no período.`
           : `${rows.length} beneficiário(s) com ${brl(total.toString())} em aberto acima de 60 dias.`;
@@ -725,7 +726,7 @@ export function planQuery(question: string): QueryPlan | null {
               FROM semantic.vw_repasse ORDER BY competence DESC, beneficiary_name`,
       params: [],
       summarize: (rows) => {
-        const total = rows.reduce((a, r) => a + BigInt(String(r.net_cents ?? 0)), 0n);
+        const total = rows.reduce((a, r) => a + BigInt(asText(r.net_cents ?? 0, 'net_cents')), 0n);
         return `${rows.length} repasse(s) somando ${brl(total.toString())} líquidos.`;
       },
     };
@@ -740,7 +741,7 @@ export function planQuery(question: string): QueryPlan | null {
               FROM semantic.vw_rent_roll ORDER BY property_code, unit_code`,
       params: [],
       summarize: (rows) => {
-        const total = rows.reduce((a, r) => a + BigInt(String(r.current_rent_cents ?? 0)), 0n);
+        const total = rows.reduce((a, r) => a + BigInt(asText(r.current_rent_cents ?? 0, 'current_rent_cents')), 0n);
         return `${rows.length} unidade(s), receita contratada de ${brl(total.toString())}/mês.`;
       },
     };

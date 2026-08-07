@@ -52,7 +52,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     const message =
       body && typeof body === 'object' && 'message' in body
-        ? String((body as { message: unknown }).message)
+        ? String((body).message)
         : `HTTP ${res.status}`;
     throw new ApiError(res.status, message, body);
   }
@@ -272,4 +272,32 @@ export function formatDateTime(iso: string | null): string {
     dateStyle: 'short',
     timeStyle: 'medium',
   }).format(new Date(iso));
+}
+
+/**
+ * Valor de banco (`unknown`, tipicamente vindo de `jsonb`) → texto exibível.
+ *
+ * `String(objeto)` produz "[object Object]", que numa tela de conferência é
+ * pior que um erro: parece dado. Aqui o objeto é serializado, e o operador vê
+ * o que de fato está armazenado — que é a informação de que ele precisa para
+ * decidir se o campo está errado.
+ *
+ * Diferente de `asText` do núcleo, esta função NÃO lança: derrubar a renderização
+ * de uma fila inteira por causa de um campo mal formado esconde os outros.
+ */
+export function displayValue(value: unknown, empty = '—'): string {
+  if (value === null || value === undefined || value === '') return empty;
+  switch (typeof value) {
+    case 'string':
+      return value;
+    case 'number':
+    case 'bigint':
+    case 'boolean':
+      return value.toString();
+    default:
+      // `String(objeto)` daria "[object Object]", que numa tela de conferência
+      // é pior que um erro: parece dado. Serializado, o operador vê o que de
+      // fato está armazenado e consegue decidir se o campo está errado.
+      return JSON.stringify(value) ?? empty;
+  }
 }

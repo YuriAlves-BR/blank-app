@@ -8,3 +8,4 @@ export * from './contract-state.js';
 export * from './extraction.js';
 export * from './reconciliation.js';
 export * from './classification.js';
+export { asText, asTextOr, stringifyUnknown } from './scalar.js';

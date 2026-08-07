@@ -12,6 +12,8 @@
  *   3. `blocking` SEMPRE exige revisão humana. Nenhum limiar dispensa.
  */
 
+import { stringifyUnknown } from './scalar.js';
+
 export type Criticality = 'low' | 'material' | 'blocking';
 export type Routing = 'auto_commit' | 'review_queue' | 'human_required';
 
@@ -140,7 +142,10 @@ export function validateField(
 ): ValidationResult {
   const checks: Record<string, boolean> = {};
   const messages: string[] = [];
-  const text = value === null || value === undefined ? '' : String(value);
+  // O valor extraído é `unknown` por natureza — vem de um documento. Objeto
+  // aqui é extração malformada, e serializar torna isso visível na validação
+  // em vez de virar "[object Object]" e falhar em todos os dígitos verificadores.
+  const text = stringifyUnknown(value);
 
   if (fieldKey.includes('cpf') || (dataType === 'text' && /^\d{11}$/.test(text))) {
     checks.cpf_dv = isValidCpf(text);

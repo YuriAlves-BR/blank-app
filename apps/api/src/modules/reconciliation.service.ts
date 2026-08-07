@@ -12,7 +12,7 @@ import {
   promoteToRule,
   rankMatches,
 } from '@imob/core';
-import { Database, type Tx } from '@imob/db';
+import { Database } from '@imob/db';
 import {
   BadRequestException,
   Body,

@@ -29,7 +29,11 @@ async function expectRejection(sql: string, params: unknown[] = []): Promise<str
     throw new Error('__NAO_REJEITOU__');
   } catch (e) {
     const msg = (e as Error).message;
-    if (msg === '__NAO_REJEITOU__') throw new Error('a operação deveria ter sido rejeitada');
+    // `cause` preservada: quando a operação NÃO é rejeitada, o erro original
+    // é o sinal de que o caminho executou — descartá-lo esconde o porquê.
+    if (msg === '__NAO_REJEITOU__') {
+      throw new Error('a operação deveria ter sido rejeitada', { cause: e });
+    }
     return msg;
   }
 }

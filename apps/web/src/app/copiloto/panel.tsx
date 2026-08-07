@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { displayValue } from '@/lib/api';
 
 /**
  * Painel do copiloto. Duas formas de resposta, e a recusa é uma delas.
@@ -70,7 +71,7 @@ export function CopilotPanel({
       if (!res.ok) {
         setError(
           body && typeof body === 'object' && 'message' in body
-            ? String((body as { message: unknown }).message)
+            ? String((body).message)
             : `HTTP ${res.status}`,
         );
         return;
@@ -199,7 +200,7 @@ function Result({ answer }: { answer: Extract<Answer, { refused: false }> }) {
                 <tr key={i}>
                   {columns.map((c) => (
                     <td key={c} className={typeof row[c] === 'string' ? undefined : 'amount'}>
-                      {row[c] === null ? '—' : String(row[c])}
+                      {displayValue(row[c])}
                     </td>
                   ))}
                 </tr>
