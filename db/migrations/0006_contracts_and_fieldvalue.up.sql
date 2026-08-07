@@ -30,6 +30,11 @@ ALTER TABLE app.configuration_set FORCE  ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON app.configuration_set
   USING (organization_id IS NULL OR organization_id = app.current_organization())
   WITH CHECK (organization_id = app.current_organization());
+-- Catálogo com linhas GLOBAIS (organization_id NULL) semeadas por migration.
+-- `NO FORCE` permite ao DONO (app_migrator) semeá-las; `app_rw` permanece
+-- integralmente sob a política — não pode ler nem escrever linha de outra
+-- organização, nem criar linha global.
+ALTER TABLE app.configuration_set NO FORCE ROW LEVEL SECURITY;
 
 -- ---------------------------------------------------------------------------
 -- Contract (§4.4)

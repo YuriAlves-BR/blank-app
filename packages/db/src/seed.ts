@@ -10,6 +10,7 @@
 import { CalculationEngine, Money, accumulationWindow, registry } from '@imob/core';
 import { CalculationRepository } from './calculation-repository.js';
 import { Database } from './pool.js';
+import { seedCatalog } from './seed-catalog.js';
 import {
   SYNTHETIC_INDEX_SERIES,
   SYNTHETIC_IRRF_TABLE,
@@ -354,6 +355,17 @@ async function main(): Promise<void> {
         persisted.computedAt,
       ],
     );
+
+    // Catálogos das fases 2 a 12: schemas de extração, templates, plano de
+    // contas, régua de cobrança, cartão, alçadas (§1.4 — tudo sintético).
+    await seedCatalog(tx, {
+      organizationId: ORG,
+      legalEntityId: LEGAL_ENTITY,
+      userId: USER,
+      propertyId: PROPERTY,
+      propertyUnitId: UNIT,
+      contractId: CONTRACT,
+    });
 
     console.log(
       `seed: reajuste calculado — base R$ 11.200,00 → ${newRent.formatBRL()} ` +

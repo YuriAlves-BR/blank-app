@@ -149,6 +149,80 @@ export interface ILLMProvider extends Port {
   complete(request: LlmRequest): Promise<LlmResult>;
 }
 
+// -- Armazenamento de objetos (§3.1, §10) ------------------------------------
+
+export interface StoredObject {
+  readonly key: string;
+  readonly version: string;
+  readonly sha256: string;
+  readonly size: number;
+}
+
+export interface IObjectStorage extends Port {
+  put(
+    key: string,
+    body: Buffer,
+    options?: { contentType?: string; objectLock?: boolean; retainUntil?: string },
+  ): Promise<StoredObject>;
+  get(key: string, version?: string): Promise<Buffer>;
+  /** URL pré-assinada de curta expiração e escopo único (§10). */
+  presign(key: string, expiresInSeconds: number): Promise<string>;
+  /** Object Lock em documento assinado: imutabilidade probatória (§10). */
+  lock(key: string, retainUntil: string): Promise<void>;
+}
+
+// -- Antivírus (§6.3, §10) ---------------------------------------------------
+
+export interface IAntivirusScanner extends Port {
+  scan(body: Buffer): Promise<{ clean: boolean; signature?: string }>;
+}
+
+// -- Serviço documental (§3.1: Docling + PaddleOCR) --------------------------
+
+export interface ParsedPage {
+  readonly page: number;
+  readonly text: string;
+  readonly blocks: ReadonlyArray<{ text: string; bbox: readonly number[] }>;
+}
+
+export interface ParsedDocument {
+  readonly pageCount: number;
+  readonly pages: readonly ParsedPage[];
+  readonly tables: ReadonlyArray<{ page: number; rows: string[][] }>;
+  readonly needsOcr: boolean;
+}
+
+export interface ExtractedFieldDto {
+  readonly fieldKey: string;
+  readonly targetEntity: string;
+  readonly value: unknown;
+  readonly confidence: number;
+  /** §7.2: sem página e bbox o pipeline REJEITA o campo. */
+  readonly page: number | null;
+  readonly bbox: readonly number[] | null;
+  readonly snippet?: string;
+}
+
+export interface ClauseDto {
+  readonly ordinal: number;
+  readonly heading: string | null;
+  readonly clauseType: string | null;
+  readonly body: string;
+  readonly page: number;
+  readonly bbox: readonly number[];
+}
+
+export interface IDocumentParser extends Port {
+  parse(body: Buffer, mimeType: string): Promise<ParsedDocument>;
+  /** Extração por SCHEMA tipado — o schema é dado, não código (§7.2). */
+  extract(
+    parsed: ParsedDocument,
+    schema: { documentType: string; version: number; jsonSchema: unknown; fieldMap: unknown },
+  ): Promise<{ fields: ExtractedFieldDto[]; raw: unknown; model: string; modelVersion: string;
+               costCents: number; latencyMs: number; inputTokens: number; outputTokens: number }>;
+  segmentClauses(parsed: ParsedDocument): Promise<ClauseDto[]>;
+}
+
 export const PORT_TOKENS = {
   index: Symbol('IIndexProvider'),
   payment: Symbol('IPaymentProvider'),
@@ -156,4 +230,7 @@ export const PORT_TOKENS = {
   statement: Symbol('IStatementParser'),
   fiscal: Symbol('IFiscalProvider'),
   llm: Symbol('ILLMProvider'),
+  storage: Symbol('IObjectStorage'),
+  antivirus: Symbol('IAntivirusScanner'),
+  documentParser: Symbol('IDocumentParser'),
 } as const;

@@ -1,0 +1,15 @@
+DROP TABLE IF EXISTS app.legal_event;
+DROP TABLE IF EXISTS app.legal_party;
+DROP TABLE IF EXISTS app.legal_case;
+DROP TABLE IF EXISTS app.crm_opportunity;
+DROP TABLE IF EXISTS app.approval_threshold;
+DROP TABLE IF EXISTS app.maintenance_quote;
+DROP TABLE IF EXISTS app.maintenance_ticket;
+DROP TABLE IF EXISTS app.inspection_comparison;
+DROP TABLE IF EXISTS app.inspection_item;
+DROP TABLE IF EXISTS app.inspection;
+DROP TABLE IF EXISTS app.income_report;
+DROP TABLE IF EXISTS app.dimob_record;
+DROP TABLE IF EXISTS app.dimob_run;
+DROP TABLE IF EXISTS app.nfse;
+DROP TABLE IF EXISTS app.tax_withholding;

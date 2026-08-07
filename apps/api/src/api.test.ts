@@ -19,6 +19,7 @@ import { FakeIndexProvider, FakeLlmProvider } from './infrastructure/providers/f
 
 const CONTRACT = '00000000-0000-4000-8000-000000000030';
 const USER = '00000000-0000-4000-8000-000000000003';
+const ORG = '00000000-0000-4000-8000-000000000001';
 
 let app: INestApplication;
 let token: string;
@@ -257,6 +258,20 @@ describe('camada semântica (§5.8)', () => {
       .set(auth())
       .expect(200);
     expect(res.body.length).toBeGreaterThan(5);
-    expect(res.body[0].model_version).toBe('1.0.0');
+
+    // A garantia NÃO é uma versão específica — a camada semântica evolui, e um
+    // literal aqui só produziria falha a cada evolução legítima. O que precisa
+    // valer é que TODA entrada do dicionário carrega a versão HOJE vigente:
+    // uma resposta do copiloto declara `semanticModelVersion`, e essa versão
+    // tem de descrever exatamente o dicionário que a produziu (§7.4).
+    const current = await app.get(Database).withTenant({ organizationId: ORG, userId: USER }, (tx) =>
+      tx.one<{ version: string }>(
+        `SELECT version FROM semantic.model_version ORDER BY released_at DESC LIMIT 1`,
+      ),
+    );
+    expect(current.version).toMatch(/^\d+\.\d+\.\d+$/);
+    for (const row of res.body as Array<{ model_version: string }>) {
+      expect(row.model_version).toBe(current.version);
+    }
   });
 });

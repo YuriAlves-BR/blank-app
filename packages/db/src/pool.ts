@@ -104,6 +104,20 @@ export class Tx {
     return res.rows as R[];
   }
 
+  /**
+   * Como `query`, mas devolve também a descrição das colunas. O PostgreSQL
+   * informa a projeção mesmo quando o resultado é vazio — é o que permite
+   * validar o contrato de uma consulta configurada pelo usuário (monitores,
+   * §7.5) sem depender de ela casar alguma linha.
+   */
+  async queryWithFields<R extends Record<string, unknown> = Record<string, unknown>>(
+    sql: string,
+    params: readonly unknown[] = [],
+  ): Promise<{ rows: R[]; columns: string[] }> {
+    const res = await this.client.query(sql, params as unknown[]);
+    return { rows: res.rows as R[], columns: res.fields.map((f) => f.name) };
+  }
+
   async one<R extends Record<string, unknown> = Record<string, unknown>>(
     sql: string,
     params: readonly unknown[] = [],

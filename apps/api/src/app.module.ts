@@ -23,6 +23,11 @@ import {
   type IStatementParser,
 } from './domain/ports/index.js';
 import {
+  FakeAntivirusScanner,
+  FakeDocumentParser,
+  FakeObjectStorage,
+} from './infrastructure/providers/document-fakes.js';
+import {
   FakeFiscalProvider,
   FakeIndexProvider,
   FakeLlmProvider,
@@ -39,6 +44,14 @@ import {
 import { CalculationsController, CalculationsService } from './modules/calculations.controller.js';
 import { PortfolioController, PortfolioService } from './modules/portfolio.controller.js';
 import { ReadjustmentController, ReadjustmentService } from './modules/readjustment.service.js';
+import { ContractsFsmController, ContractsService } from './modules/contracts.service.js';
+import { DocumentsController, DocumentsService } from './modules/documents.service.js';
+import { FinanceController, FinanceService } from './modules/finance.service.js';
+import { IntelligenceController, IntelligenceService } from './modules/intelligence.service.js';
+import {
+  ReconciliationController,
+  ReconciliationService,
+} from './modules/reconciliation.service.js';
 
 const CONFIG = Symbol('AppConfig');
 
@@ -126,6 +139,11 @@ class DevAuthController {
     CalculationsController,
     ReadjustmentController,
     PortfolioController,
+    ContractsFsmController,
+    DocumentsController,
+    FinanceController,
+    IntelligenceController,
+    ReconciliationController,
   ],
   providers: [
     { provide: CONFIG, useFactory: () => loadConfig() },
@@ -170,9 +188,32 @@ class DevAuthController {
       useFactory: (c: AppConfig) => selectProvider(c.providers.llm, () => new FakeLlmProvider()),
       inject: [CONFIG],
     },
+    {
+      provide: PORT_TOKENS.storage,
+      useFactory: (c: AppConfig) =>
+        selectProvider(c.providers.storage, () => new FakeObjectStorage({ rootDir: c.storageDir })),
+      inject: [CONFIG],
+    },
+    {
+      provide: PORT_TOKENS.antivirus,
+      useFactory: (c: AppConfig) =>
+        selectProvider(c.providers.antivirus, () => new FakeAntivirusScanner()),
+      inject: [CONFIG],
+    },
+    {
+      provide: PORT_TOKENS.documentParser,
+      useFactory: (c: AppConfig) =>
+        selectProvider(c.providers.documentParser, () => new FakeDocumentParser()),
+      inject: [CONFIG],
+    },
     CalculationsService,
     ReadjustmentService,
     PortfolioService,
+    ContractsService,
+    DocumentsService,
+    FinanceService,
+    IntelligenceService,
+    ReconciliationService,
   ],
 })
 export class AppModule implements NestModule {

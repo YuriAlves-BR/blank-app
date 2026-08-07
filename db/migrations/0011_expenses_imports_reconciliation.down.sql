@@ -1,0 +1,15 @@
+DROP TABLE IF EXISTS app.settlement_agreement_item;
+DROP TABLE IF EXISTS app.settlement_agreement;
+DROP TABLE IF EXISTS app.dunning_event;
+DROP TABLE IF EXISTS app.dunning_rule;
+DROP TABLE IF EXISTS app.reconciliation_policy;
+DROP TABLE IF EXISTS app.reconciliation;
+DROP TABLE IF EXISTS app.classification_memory;
+DROP TABLE IF EXISTS app.classification_rule;
+DROP TABLE IF EXISTS app.imported_transaction;
+DROP TABLE IF EXISTS app.import_batch;
+DROP TABLE IF EXISTS app.card_transaction;
+DROP TABLE IF EXISTS app.card_invoice;
+DROP TABLE IF EXISTS app.credit_card;
+DROP TABLE IF EXISTS app.cost_allocation;
+DROP TABLE IF EXISTS app.payable;

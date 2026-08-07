@@ -13,7 +13,11 @@ export interface AppConfig {
     readonly statement: string;
     readonly fiscal: string;
     readonly llm: string;
+    readonly storage: string;
+    readonly antivirus: string;
+    readonly documentParser: string;
   };
+  readonly storageDir: string;
   /**
    * Modo de desenvolvimento para emissão de sessão sem MFA. Desligado por
    * padrão; ligá-lo em produção é defeito de configuração, e o boot avisa.
@@ -37,7 +41,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       statement: env.PROVIDER_STATEMENT ?? 'fake',
       fiscal: env.PROVIDER_FISCAL ?? 'fake',
       llm: env.PROVIDER_LLM ?? 'fake',
+      storage: env.PROVIDER_STORAGE ?? 'fake',
+      antivirus: env.PROVIDER_ANTIVIRUS ?? 'fake',
+      documentParser: env.PROVIDER_DOCUMENTS ?? 'fake',
     },
+    storageDir: env.STORAGE_DIR ?? '/tmp/imob-storage',
     authDevMode,
   };
 }

@@ -3,7 +3,10 @@ import { chargeProrata } from './charge-prorata.js';
 import { irrfWithholding } from './irrf.js';
 import { latePenalty, lateCorrection, lateInterest } from './late-charges.js';
 import { leaseReadjustment } from './lease-readjustment.js';
+import { ifrs16Measurement } from './ifrs16.js';
+import { purgeOfDefault, settlementImputation } from './imputation.js';
 import { adminFee, payoutCascade, payoutDistribution } from './payout-cascade.js';
+import { terminationBalance, terminationPenalty, variableRent } from './termination.js';
 
 /**
  * Catálogo de fórmulas (§5.1, ADR-0002).
@@ -22,7 +25,13 @@ export function buildRegistry(): FormulaRegistry {
     .register(adminFee)
     .register(payoutCascade)
     .register(payoutDistribution)
-    .register(irrfWithholding);
+    .register(irrfWithholding)
+    .register(settlementImputation)
+    .register(purgeOfDefault)
+    .register(terminationPenalty)
+    .register(terminationBalance)
+    .register(variableRent)
+    .register(ifrs16Measurement);
 }
 
 export const registry = buildRegistry();
@@ -37,5 +46,15 @@ export {
   payoutCascade,
   payoutDistribution,
   irrfWithholding,
+  settlementImputation,
+  purgeOfDefault,
+  terminationPenalty,
+  terminationBalance,
+  variableRent,
+  ifrs16Measurement,
 };
+export { allocatePayment, imputationCategory, CHARGE_ORDER_KINDS } from './imputation.js';
+export type { Allocation, ChargeOrderKind, ImputationInput } from './imputation.js';
+export { buildSchedule, monthlyEquivalentRate } from './ifrs16.js';
+export type { Ifrs16Input, ScheduleLine } from './ifrs16.js';
 export { accumulatedFactor } from './lease-readjustment.js';
