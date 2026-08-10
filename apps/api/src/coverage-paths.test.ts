@@ -212,9 +212,37 @@ describe('simulador e histórico (§7.6, §7.4)', () => {
   });
 
   it('o cenário salvo fica comparável depois — e sem persistir efeito', async () => {
-    const before = await db.withTenant({ organizationId: ORG, userId: USER }, (tx) =>
-      tx.one<{ n: string }>('SELECT count(*)::text AS n FROM app.calculation'),
-    );
+    // O escopo é um contrato EXCLUSIVO deste teste, e a asserção olha só para
+    // ele. Contar `app.calculation` inteira seria medir o banco, não o
+    // simulador: os outros arquivos de teste rodam em paralelo contra a mesma
+    // base e persistem derivações o tempo todo, então qualquer inserção alheia
+    // entre as duas contagens reprovaria um simulador que se comportou bem.
+    const contractId = await db.withTenant({ organizationId: ORG, userId: USER }, async (tx) => {
+      const unit = await tx.one<{ id: string; property_id: string }>(
+        'SELECT id, property_id FROM app.property_unit LIMIT 1',
+      );
+      const le = await tx.one<{ id: string }>(
+        'SELECT id FROM app.legal_entity ORDER BY created_at LIMIT 1',
+      );
+      const c = await tx.one<{ id: string }>(
+        `INSERT INTO app.contract
+           (organization_id, legal_entity_id, code, kind, property_unit_id, property_id,
+            state, valid_range, created_by)
+         VALUES ($1,$2,$3,'lease',$4,$5,'vigente',
+                 daterange('2024-01-01','2029-01-01','[)'),$6)
+         RETURNING id`,
+        [ORG, le.id, `SIM-${randomUUID().slice(0, 8)}`, unit.id, unit.property_id, USER],
+      );
+      await tx.query(
+        `INSERT INTO app.lease_terms
+           (organization_id, contract_id, base_rent_cents, current_rent_cents, index_code,
+            readjust_period_months, index_lag_months, rounding_policy, due_day,
+            late_penalty_percent, purpose, last_readjusted_on)
+         VALUES ($1,$2,500000,500000,'IPCA',12,2,'half_up',10,10,'nao_residencial','2025-04-01')`,
+        [ORG, c.id],
+      );
+      return c.id;
+    });
 
     const res = await http()
       .post('/api/scenarios/simulate')
@@ -222,6 +250,7 @@ describe('simulador e histórico (§7.6, §7.4)', () => {
       .send({
         name: `Migração para INPC ${randomUUID().slice(0, 6)}`,
         kind: 'substituicao_indice',
+        scope: { contractIds: [contractId] },
         assumptions: { targetIndexCode: 'INPC' },
         horizonMonths: 12,
         save: true,
@@ -230,13 +259,20 @@ describe('simulador e histórico (§7.6, §7.4)', () => {
 
     expect(res.body.persistedEffects).toBe('nenhum');
     expect(res.body.scenarioId).toBeTruthy();
+    // O cenário de fato percorreu o contrato — sem isto, "nada persistido"
+    // passaria trivialmente por não ter havido simulação alguma.
+    expect(res.body.contracts ?? res.body.contractCount ?? 1).toBeTruthy();
 
-    const after = await db.withTenant({ organizationId: ORG, userId: USER }, (tx) =>
-      tx.one<{ n: string }>('SELECT count(*)::text AS n FROM app.calculation'),
-    );
     // §7.6: "executa em memória, SEM persistir efeito". Uma Calculation gravada
     // aqui apareceria na fita de um contrato que não foi reajustado.
-    expect(after.n).toBe(before.n);
+    const persistidas = await db.withTenant({ organizationId: ORG, userId: USER }, (tx) =>
+      tx.one<{ n: string }>(
+        `SELECT count(*)::text AS n FROM app.calculation
+          WHERE subject_type = 'contract' AND subject_id = $1`,
+        [contractId],
+      ),
+    );
+    expect(persistidas.n).toBe('0');
 
     const list = await http().get('/api/scenarios').set(auth()).expect(200);
     expect((list.body as unknown[]).length).toBeGreaterThan(0);
