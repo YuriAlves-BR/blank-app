@@ -236,9 +236,27 @@ describe('camada semântica (§5.8)', () => {
       .get('/api/semantic/rent-roll')
       .set(auth())
       .expect(200);
-    expect(res.body).toHaveLength(1);
-    expect(res.body[0].mtm_gap).toBeTruthy();
-    expect(res.body[0].vigencia_semaforo).toBeTruthy();
+    // A afirmação é sobre o que a CAMADA calcula, não sobre quantas linhas o
+    // banco tem nem sobre qual contrato ocupa qual unidade. `toHaveLength(1)`
+    // dizia, na prática, "este é o único imóvel do banco" — verdade acidental
+    // que qualquer teste de cadastro em paralelo desfaz; e fixar o código do
+    // contrato do seed dependia de nenhum outro teste anexar um contrato de
+    // vigência mais longa à mesma unidade, que é o que a view desempata.
+    const linhas = res.body as Array<{
+      unit_code: string;
+      mtm_gap: string | null;
+      vigencia_semaforo: string | null;
+      contract_code: string | null;
+    }>;
+    const locadas = linhas.filter((l) => l.contract_code !== null);
+    expect(locadas.length, 'o rent roll precisa ter ao menos uma unidade locada').toBeGreaterThan(0);
+
+    // §5.8: o semáforo é derivado da vigência na camada, para toda linha locada.
+    for (const l of locadas) {
+      expect(l.vigencia_semaforo, `semáforo ausente em ${l.unit_code}`).toBeTruthy();
+    }
+    // MTM gap exige avaliação de mercado vigente; o portfólio do seed tem uma.
+    expect(locadas.some((l) => l.mtm_gap !== null)).toBe(true);
   });
 
   it('o monitor de índice ausente é determinístico e consultável', async () => {
