@@ -1982,6 +1982,264 @@
           "Lifecycle"
         ]
       }
+    },
+    "/api/legal-entities": {
+      "get": {
+        "operationId": "RegistryController_legalEntities",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
+    "/api/indices": {
+      "get": {
+        "operationId": "RegistryController_indices",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
+    "/api/parties": {
+      "get": {
+        "operationId": "RegistryController_parties",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      },
+      "post": {
+        "operationId": "RegistryController_createParty",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
+    "/api/properties": {
+      "get": {
+        "operationId": "RegistryController_properties",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      },
+      "post": {
+        "operationId": "RegistryController_createProperty",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
+    "/api/property-units": {
+      "get": {
+        "operationId": "RegistryController_units",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
+    "/api/properties/{id}/units": {
+      "post": {
+        "operationId": "RegistryController_createUnit",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
+    "/api/properties/{id}/ownership": {
+      "post": {
+        "operationId": "RegistryController_createOwnership",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      }
+    },
+    "/api/contracts": {
+      "get": {
+        "operationId": "RegistryController_contracts",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      },
+      "post": {
+        "operationId": "RegistryController_createContract",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Chave de idempotência para endpoints mutadores (§3.3.4). Reprocessar com a mesma chave devolve o resultado original em vez de duplicar o efeito.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Registry"
+        ]
+      }
     }
   },
   "info": {

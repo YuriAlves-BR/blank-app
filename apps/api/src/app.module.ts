@@ -55,6 +55,7 @@ import {
 import { OperationsController, OperationsService } from './modules/operations.service.js';
 import { TaxController, TaxService } from './modules/tax.service.js';
 import { LifecycleController, LifecycleService } from './modules/lifecycle.service.js';
+import { RegistryController, RegistryService } from './modules/registry.service.js';
 
 const CONFIG = Symbol('AppConfig');
 
@@ -150,6 +151,7 @@ class DevAuthController {
     OperationsController,
     TaxController,
     LifecycleController,
+    RegistryController,
   ],
   providers: [
     { provide: CONFIG, useFactory: () => loadConfig() },
@@ -223,6 +225,7 @@ class DevAuthController {
     OperationsService,
     TaxService,
     LifecycleService,
+    RegistryService,
   ],
 })
 export class AppModule implements NestModule {

@@ -262,6 +262,99 @@ test.describe('Fases 10–12 na tela — operações, fiscal e migração', () =
 });
 
 // ===========================================================================
+test.describe('Cadastro — a porta de entrada do sistema (§4.2 a §4.4)', () => {
+  /** CPF sintético com DV válido: o banco confere, e é o banco que manda. */
+  function cpf(): string {
+    const base = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10));
+    const dv = (n: number[]): number => {
+      const peso = n.length + 1;
+      const resto = (n.reduce((a, d, i) => a + d * (peso - i), 0) * 10) % 11;
+      return resto === 10 ? 0 : resto;
+    };
+    const d1 = dv(base);
+    return [...base, d1, dv([...base, d1])].join('');
+  }
+
+  test('cadastra pessoa, imóvel e contrato SEM sair da interface', async ({ page }) => {
+    const sufixo = Date.now().toString().slice(-6);
+
+    // -- Pessoa ------------------------------------------------------------
+    await page.goto('/pessoas');
+    await page.getByRole('button', { name: 'nova pessoa' }).click();
+    await page.getByLabel('CPF *').fill(cpf());
+    await page.getByLabel('nome completo *').fill(`Locatária E2E ${sufixo}`);
+    await page.getByRole('button', { name: 'cadastrar' }).click();
+    await expect(page.getByText(`Locatária E2E ${sufixo}`)).toBeVisible();
+
+    // -- Imóvel com a primeira unidade -------------------------------------
+    await page.goto('/imoveis');
+    await page.getByRole('button', { name: 'novo imóvel' }).click();
+    await page.getByLabel('código *').fill(`IMV-${sufixo}`);
+    await page.getByLabel('código da unidade').fill(`cj. ${sufixo}`);
+    await page.getByRole('button', { name: 'cadastrar' }).click();
+    await expect(page.getByText(`IMV-${sufixo}`).first()).toBeVisible();
+    // §4.3: contrato vincula-se à UNIDADE. Ela tem de existir junto.
+    await expect(page.getByText(`cj. ${sufixo}`).first()).toBeVisible();
+
+    // -- Contrato ----------------------------------------------------------
+    await page.goto('/contratos');
+    await page.getByRole('button', { name: 'novo contrato' }).click();
+    await page.getByLabel('código *').fill(`LOC-${sufixo}`);
+    await page.getByLabel('unidade *').selectOption({ label: `IMV-${sufixo} · cj. ${sufixo}` });
+    await page.getByLabel('início da vigência *').fill('2026-03-01');
+    await page.getByLabel('fim da vigência *').fill('2031-03-01');
+    await page.getByLabel('aluguel (R$) *').fill('4.500,00');
+    await page.getByRole('button', { name: 'cadastrar em rascunho' }).click();
+
+    // §6.2: nasce em rascunho, e a tela do contrato confirma. Nascer vigente
+    // contornaria análise, garantia e verificação dos campos bloqueantes.
+    await expect(page).toHaveURL(/\/contratos\/[0-9a-f-]{36}/);
+    await expect(page.getByText('rascunho').first()).toBeVisible();
+
+    await page.goto('/contratos');
+    const linha = page.locator('tr').filter({ hasText: `LOC-${sufixo}` });
+    await expect(linha).toContainText('rascunho');
+    // R$ 4.500,00 chegou como 450000 centavos — não como 4,5 nem 450000,00.
+    await expect(linha).toContainText('R$ 4.500,00');
+  });
+
+  test('a recusa do domínio APARECE no formulário, com a regra que a produziu', async ({ page }) => {
+    await page.goto('/pessoas');
+    await page.getByRole('button', { name: 'nova pessoa' }).click();
+    await page.getByLabel('CPF *').fill('11111111111');
+    await page.getByLabel('nome completo *').fill('CPF Inválido E2E');
+    await page.getByRole('button', { name: 'cadastrar' }).click();
+
+    // §8.6: o erro declara o que falhou. O DV é conferido no BANCO — validar só
+    // no navegador deixaria a regra passar para quem chamasse a API direto.
+    // `.filter`: o Next mantém um `role="alert"` vazio para anunciar rotas.
+    const alerta = page.getByRole('alert').filter({ hasText: /\S/ });
+    await expect(alerta).toContainText(/dígito verificador/);
+    await expect(alerta).toContainText('DOCUMENTO_INVALIDO');
+  });
+
+  test('periodicidade de reajuste < 12 meses é recusada com a base legal', async ({ page }) => {
+    await page.goto('/contratos');
+    await page.getByRole('button', { name: 'novo contrato' }).click();
+    await page.getByLabel('código *').fill(`LOC-VED-${Date.now().toString().slice(-6)}`);
+    await page.getByLabel('início da vigência *').fill('2026-03-01');
+    await page.getByLabel('fim da vigência *').fill('2031-03-01');
+    await page.getByLabel('aluguel (R$) *').fill('1.000,00');
+
+    // O `min=12` do campo impede pela tela. Removê-lo aqui é justamente o
+    // ponto: simula quem contorna a interface, e prova que a vedação legal
+    // continua valendo do outro lado — que é onde ela precisa valer.
+    await page.getByLabel(/periodicidade/).evaluate((el) => {
+      el.removeAttribute('min');
+      (el as HTMLInputElement).value = '6';
+    });
+    await page.getByRole('button', { name: 'cadastrar em rascunho' }).click();
+
+    await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toContainText(/10\.192/);
+  });
+});
+
+// ===========================================================================
 test.describe('§8.7 — qualidade transversal', () => {
   test('a navegação é alcançável por teclado e a página tem idioma declarado', async ({ page }) => {
     await page.goto('/');
@@ -281,6 +374,9 @@ test.describe('§8.7 — qualidade transversal', () => {
       '/portfolio',
       '/financeiro',
       '/documentos/revisao',
+      '/pessoas',
+      '/imoveis',
+      '/contratos',
       '/operacoes',
       '/fiscal',
       '/migracao',

@@ -14,7 +14,9 @@ export const metadata: Metadata = {
 const NAV = [
   { href: '/', label: 'Início', hint: 'pendências' },
   { href: '/portfolio', label: 'Portfólio', hint: 'rent roll · vacância' },
-  { href: '/contratos/00000000-0000-4000-8000-000000000030', label: 'Contratos', hint: 'LOC-0142' },
+  { href: '/imoveis', label: 'Imóveis', hint: 'cadastro · unidades' },
+  { href: '/pessoas', label: 'Pessoas', hint: 'cadastro unificado' },
+  { href: '/contratos', label: 'Contratos', hint: 'cadastro · semáforo' },
   { href: '/documentos/revisao', label: 'Documentos', hint: 'fila de revisão' },
   { href: '/financeiro', label: 'Financeiro', hint: 'a receber · derivação' },
   { href: '/operacoes', label: 'Operações', hint: 'chamados · jurídico' },

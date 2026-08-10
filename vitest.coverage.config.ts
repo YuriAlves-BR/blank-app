@@ -68,6 +68,18 @@ export default defineConfig({
           functions: 85,
           lines: 85,
         },
+        // O cadastro não está na lista nominal da §12, que foi escrita antes
+        // deste módulo existir. Entra pelo mesmo critério: é a porta de entrada
+        // do portfólio, e um defeito aqui contamina tudo que vem depois — o
+        // contrato errado gera a cobrança errada, o repasse errado e a DIMOB
+        // errada, sem que nenhum teste adiante perceba, porque todos recebem o
+        // dado já dentro do banco.
+        'apps/api/src/modules/registry.service.ts': {
+          statements: 85,
+          branches: 70,
+          functions: 85,
+          lines: 85,
+        },
         'apps/api/src/modules/intelligence.service.ts': {
           statements: 85,
           branches: 70,

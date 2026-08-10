@@ -7,13 +7,14 @@
 
 | Item | Valor |
 |---|---|
+| Cadastro | [`apps/api/src/modules/registry.service.ts`](apps/api/src/modules/registry.service.ts) — pessoas, imóveis, unidades, titularidade e contratos, com as telas `/pessoas`, `/imoveis` e `/contratos` |
 | Fase corrente | **13.** Fases 0–13 entregues: os oito critérios de aceite da §14 verificados na API **e na interface**, cobertura dentro do limiar da §12 e as telas das fases 10–12 no menu |
 | Próxima fase | Resta da §13 apenas o que exige ambiente: **teste de carga** no volume alvo da §9 (fechamento de 30.000 contratos em < 15 min) e **ensaio de restauração** para comprovar RPO ≤ 15 min / RTO ≤ 2 h |
 | Fórmulas | 16 registradas, todas com base legal, documentação e teste de catálogo (`packages/core/src/formulas/catalog.test.ts`) |
 | Migrations | 22, todas reversíveis — `pnpm db:verify` aplica, reverte e reaplica |
-| Testes | 273 verdes (104 core, 33 db, 136 api) + 14 E2E Playwright · lint 0 erros · avaliação 5/5 métricas no limiar |
-| Cobertura | **dentro do limiar da §12**, medido POR MÓDULO e bloqueante no CI: `finance` 93,3% · `contracts` 94,7% · `readjustment` 94,7% · `intelligence` 89,8% · fórmulas 90–100%. O agregado (78%) não é o critério: um número global esconde a cascata de repasse em 40% |
-| Contrato | [`docs/openapi.json`](docs/openapi.json) — 78 rotas, gerado do código e verificado contra desvio no CI |
+| Testes | 296 verdes (109 core, 33 db, 154 api) + 17 E2E Playwright · lint 0 erros · avaliação 5/5 métricas no limiar |
+| Cobertura | **dentro do limiar da §12**, medido POR MÓDULO e bloqueante no CI: `finance` 93,3% · `contracts` 94,7% · `readjustment` 94,7% · `intelligence` 89,8% · `registry` 92,5% · fórmulas 90–100%. O agregado (78%) não é o critério: um número global esconde a cascata de repasse em 40% |
+| Contrato | [`docs/openapi.json`](docs/openapi.json) — 86 rotas, gerado do código e verificado contra desvio no CI |
 | Avaliação | [`evals/`](evals/) — regressão acima do limiar BLOQUEIA o merge (§7.8) |
 | E2E | [`e2e/aceites.spec.ts`](e2e/aceites.spec.ts) · `pnpm e2e` — sobe API e web de verdade e verifica que a **procedência chega à tela** |
 | Sessão zero | [`docs/sessao-zero.md`](docs/sessao-zero.md) — **leia antes de codificar** |
