@@ -21,6 +21,32 @@
 | ADRs | [`docs/adr/`](docs/adr/) |
 | Catálogo de fórmulas | [`docs/formulas/`](docs/formulas/) |
 
+## Lacunas conhecidas em relação à especificação
+
+Auditoria de 10/08/2026, verificada contra o contrato OpenAPI e o schema — não
+contra memória. O que **não** está entregue, apesar de a fase correspondente ter
+sido dada por concluída:
+
+| Ref | Lacuna | Impacto |
+|---|---|---|
+| **P-10** | **Baixa em massa não existe.** Só `POST /finance/receivables/{id}/settle`, unitário. A §2.2 exige ≥ 100 movimentações numa operação, transacional e reversível, com desfazer de 30s (§8.4). | Requisito de paridade nomeado, declarado "piso, não teto". |
+| **INV-01** | **Nada impede duas locações vigentes na mesma unidade.** Há constraint de exclusão para titularidade (`ex_ownership_overlap`) e para a cumulação de garantias (art. 37), nenhuma para locação. | Vacância errada (P-14), rent roll escolhendo arbitrariamente, e faturamento duplo da mesma unidade na mesma competência. |
+| **§6.6** | **Régua de cobrança não tem processo.** As tabelas `dunning_rule` e `dunning_event` existem; não há rota, motor de régua, notificação extrajudicial, protesto, purga da mora (art. 62) nem acordo de parcelamento. | Processo inteiro da spec ausente. |
+| **P-16** | **Contrato de fornecedor é só o enum.** `kind='supplier'` passa no CHECK, mas não há termos próprios (objeto, SLA, apólice), rota nem alerta de vencimento. | A fase 10 declarava "fluxo operacional completo". |
+| **§10** | **LGPD tem schema, não tem fluxo.** `lgpd_processing`, `data_subject_request` e `retention_policy` existem; nenhuma rota atende requisição de titular, e não há rotina de anonimização por retenção. | A fase 13 declarava LGPD. |
+| **§15.13** | **Portais de proprietário e locatário não existem.** | Estava na fase 12. |
+| **§11** | **Webhooks de saída e API pública versionada não existem.** | — |
+| **§12.6** | **Teste de carga não existe** (30.000 contratos em < 15 min). | Exige ambiente provisionado. |
+| **§9** | **Ensaio de RPO/RTO não foi feito.** | Exige ambiente provisionado. |
+| **UI** | Sem tela: usuários e permissões, garantias, beneficiários do repasse, aditivos, avaliações. | A API cobre parte; o formulário não os oferece. |
+
+O que a auditoria **confirmou entregue e testado**: os oito aceites da §14, as
+invariantes de banco (18 testes), RLS por organização e por papel com prova de
+não vazamento entre requisições no mesmo socket (15 testes), a trilha
+append-only inalterável por qualquer papel da aplicação, a imutabilidade de
+`Calculation` e de `IndexPublication`, e a contenção adversarial das superfícies
+de IA (evals).
+
 ## Divergências aprovadas em relação ao texto abaixo
 
 Registradas com justificativa em `docs/sessao-zero.md` (Parte A) e nos ADRs. Onde houver conflito,

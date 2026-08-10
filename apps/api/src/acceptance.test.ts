@@ -911,17 +911,64 @@ describe('SIMULADOR (§7.6, V-05) — mesmas fórmulas, sem persistir efeito', (
   });
 
   it('o simulador NÃO cria Calculation nem aditivo (§7.6)', async () => {
-    const before = await db.withTenant({ organizationId: ORG, userId: USER }, (tx) =>
-      tx.one<{ n: string }>('SELECT count(*)::text AS n FROM app.calculation'),
-    );
+    // Contrato exclusivo deste teste. Contar `app.calculation` inteira mede o
+    // banco, não o simulador: os outros arquivos rodam em paralelo contra a
+    // mesma base e persistem derivações o tempo todo, e qualquer inserção
+    // alheia entre as duas contagens reprova um simulador que se comportou.
+    const alvo = await db.withTenant({ organizationId: ORG, userId: USER }, async (tx) => {
+      const unidade = await tx.one<{ id: string; property_id: string }>(
+        'SELECT id, property_id FROM app.property_unit LIMIT 1',
+      );
+      const entidade = await tx.one<{ id: string }>(
+        'SELECT id FROM app.legal_entity ORDER BY created_at LIMIT 1',
+      );
+      const c = await tx.one<{ id: string }>(
+        `INSERT INTO app.contract
+           (organization_id, legal_entity_id, code, kind, property_unit_id, property_id,
+            state, valid_range, created_by)
+         VALUES ($1,$2,$3,'lease',$4,$5,'vigente',
+                 daterange('2024-01-01','2029-01-01','[)'),$6)
+         RETURNING id`,
+        [ORG, entidade.id, `SIM-VAC-${randomUUID().slice(0, 8)}`, unidade.id, unidade.property_id, USER],
+      );
+      await tx.query(
+        `INSERT INTO app.lease_terms
+           (organization_id, contract_id, base_rent_cents, current_rent_cents, index_code,
+            readjust_period_months, index_lag_months, rounding_policy, due_day,
+            late_penalty_percent, purpose)
+         VALUES ($1,$2,700000,700000,'IPCA',12,2,'half_up',10,10,'nao_residencial')`,
+        [ORG, c.id],
+      );
+      return c.id;
+    });
+
     await http()
       .post('/api/scenarios/simulate')
       .set(auth())
-      .send({ name: 'sem efeito', kind: 'vacancia', assumptions: { vacantContractIds: [CONTRACT] } })
+      .send({
+        name: 'sem efeito',
+        kind: 'vacancia',
+        scope: { contractIds: [alvo] },
+        assumptions: { vacantContractIds: [alvo] },
+      })
       .expect(201);
-    const after = await db.withTenant({ organizationId: ORG, userId: USER }, (tx) =>
-      tx.one<{ n: string }>('SELECT count(*)::text AS n FROM app.calculation'),
+
+    const persistidas = await db.withTenant({ organizationId: ORG, userId: USER }, (tx) =>
+      tx.one<{ n: string }>(
+        `SELECT count(*)::text AS n FROM app.calculation
+          WHERE subject_type = 'contract' AND subject_id = $1`,
+        [alvo],
+      ),
     );
-    expect(after.n).toBe(before.n);
+    expect(persistidas.n).toBe('0');
+
+    // E nenhum aditivo: cenário é hipótese, não proposta de reajuste.
+    const aditivos = await db.withTenant({ organizationId: ORG, userId: USER }, (tx) =>
+      tx.one<{ n: string }>(
+        'SELECT count(*)::text AS n FROM app.contract_amendment WHERE contract_id = $1',
+        [alvo],
+      ),
+    );
+    expect(aditivos.n).toBe('0');
   });
 });
