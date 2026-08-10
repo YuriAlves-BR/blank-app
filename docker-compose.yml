@@ -1,5 +1,19 @@
 # Ambiente de desenvolvimento. Paridade dev/prod: os mesmos contêineres, a mesma
 # versão de PostgreSQL, os mesmos roles (§3.1).
+#
+# As portas do HOST são parametrizáveis, com o valor usual como default. Um
+# compose que fixa 5432 se comporta como dono da máquina: quem já tem outro
+# projeto rodando vê os contêineres em `Created`, sem subir, e o erro que chega
+# é "password authentication failed" — o Postgres do OUTRO projeto respondendo.
+# Para conviver, defina no `.env` (que o Compose lê deste diretório):
+#
+#   DB_PORT=5433
+#   REDIS_PORT=6380
+#   MINIO_PORT=9002
+#   MINIO_CONSOLE_PORT=9003
+#   WEB_PORT=3100
+#
+# e ajuste as três URLs de banco para a mesma porta.
 services:
   db:
     image: postgres:16-alpine
@@ -17,7 +31,7 @@ services:
       - timezone=UTC
       - -c
       - log_min_duration_statement=500
-    ports: ['5432:5432']
+    ports: ['${DB_PORT:-5432}:5432']
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./db/bootstrap:/docker-entrypoint-initdb.d:ro
@@ -30,7 +44,7 @@ services:
   redis:
     image: redis:7-alpine
     command: ['redis-server', '--appendonly', 'yes']
-    ports: ['6379:6379']
+    ports: ['${REDIS_PORT:-6379}:6379']
     volumes: [redis-data:/data]
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
@@ -45,7 +59,7 @@ services:
     environment:
       MINIO_ROOT_USER: minio
       MINIO_ROOT_PASSWORD: minio12345
-    ports: ['9000:9000', '9001:9001']
+    ports: ['${MINIO_PORT:-9000}:9000', '${MINIO_CONSOLE_PORT:-9001}:9001']
     volumes: [minio-data:/data]
     healthcheck:
       test: ['CMD', 'mc', 'ready', 'local']

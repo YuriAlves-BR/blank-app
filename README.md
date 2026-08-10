@@ -82,6 +82,23 @@ psql -U postgres -d imob -f db/bootstrap/roles.sql
 > Se o Compose já rodou antes desta versão, o volume antigo não tem a transferência de propriedade
 > e as migrations falham com permissão negada. `docker compose down -v` recria o volume.
 
+### Já tem outro projeto ocupando as portas?
+
+Sintoma típico: `docker compose ps` vazio, contêineres em `Created`, e as migrations falhando com
+**`password authentication failed`** — é o Postgres do OUTRO projeto respondendo na 5432. Descubra
+quem ocupa o quê com `docker ps -a`, e defina no `.env` só o que precisar:
+
+```bash
+DB_PORT=5433
+REDIS_PORT=6380
+MINIO_PORT=9002
+MINIO_CONSOLE_PORT=9003
+WEB_PORT=3100
+```
+
+Ao mudar `DB_PORT`, mude também a porta nas três URLs `DATABASE_*` do mesmo arquivo. O Compose lê
+essas variáveis do `.env` sozinho; o web e a API também.
+
 Depois do seed, o console imprime a URL da fita de derivação do reajuste que ele calculou de verdade
 — não uma maquete: R$ 11.200,00 × IPCA 12m acumulado = R$ 12.314,62, com as doze publicações
 referenciadas.

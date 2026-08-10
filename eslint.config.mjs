@@ -36,6 +36,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
 
+
   {
     languageOptions: {
       parserOptions: {
@@ -110,6 +111,20 @@ export default tseslint.config(
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unnecessary-condition': 'off',
+    },
+  },
+
+  {
+    // Scripts em JavaScript puro (o wrapper do `next dev`, por exemplo) não
+    // estão em nenhum projeto TypeScript, e as regras que exigem tipo não têm
+    // o que ler neles. Sem esta exceção o lint falha com erro de parsing — o
+    // que reprova o arquivo por não ser TypeScript, não por estar errado.
+    files: ['**/*.mjs', '**/*.cjs', '**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      parserOptions: { project: null, projectService: false },
+      // São scripts de Node, não de navegador: `process` existe.
+      globals: { process: 'readonly', console: 'readonly' },
     },
   },
 );
