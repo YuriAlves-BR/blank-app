@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS app.document_sequence;
+DROP TABLE IF EXISTS app.outbox;
+DROP TABLE IF EXISTS app.idempotency_key;
+DROP TABLE IF EXISTS app.session;
+DROP TABLE IF EXISTS app.user_role;
+DROP TABLE IF EXISTS app.role;
+DROP TABLE IF EXISTS app.app_user;
+DROP TABLE IF EXISTS app.legal_entity;
+DROP TABLE IF EXISTS app.organization;
+DROP FUNCTION IF EXISTS app.enable_tenant_rls(regclass, text);

@@ -1,0 +1,13 @@
+{
+  // A suíte importa o `AppModule`, que usa decoradores de parâmetro do NestJS.
+  // Sem `experimentalDecorators` o esbuild do tsx recusa o arquivo — e recusa
+  // apontando para o app.module, não para cá, o que torna o diagnóstico confuso.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "strictPropertyInitialization": false
+  },
+  "include": ["**/*.ts", "../apps/api/src/**/*.ts"]
+}

@@ -1,0 +1,14 @@
+DROP TABLE IF EXISTS app.recurring_charge;
+DROP TABLE IF EXISTS app.valuation;
+DROP TABLE IF EXISTS app.utility;
+DROP TABLE IF EXISTS app.property_feature;
+DROP TABLE IF EXISTS app.property_measurement;
+DROP TABLE IF EXISTS app.ownership;
+DROP FUNCTION IF EXISTS app.check_ownership_shares();
+DROP TABLE IF EXISTS app.property_unit;
+DROP TABLE IF EXISTS app.property;
+DROP TABLE IF EXISTS app.relationship;
+DROP TABLE IF EXISTS app.party_role;
+DROP TABLE IF EXISTS app.party;
+DROP FUNCTION IF EXISTS app.is_valid_cnpj(text);
+DROP FUNCTION IF EXISTS app.is_valid_cpf(text);

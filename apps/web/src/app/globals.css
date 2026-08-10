@@ -1,0 +1,229 @@
+@import 'tailwindcss';
+
+/*
+ * Direção de design (§8.1) — "instrumento de registro".
+ *
+ * A semântica cromática é rígida e segue o ADR-0008, que diverge da §8.1 num
+ * ponto: `--verdigris` é EXCLUSIVO de procedência derivada. Ação primária usa
+ * `--ink` preenchido. O motivo está no ADR: usar o mesmo hue para "clique aqui"
+ * e para "este número é derivado" destrói a leitura periférica de procedência,
+ * que é o objetivo declarado da própria §8.1.
+ */
+
+@theme {
+  --color-paper: #fafaf8;
+  --color-surface: #ffffff;
+  --color-ink: #12161c;
+  --color-slate: #5b6572;
+  --color-rule: #e2e4e1;
+
+  /* Procedência — cada token tem UM significado. */
+  --color-verdigris: #1f6f63; /* derivado por cálculo rastreável */
+  --color-brass: #a67c2e; /* extraído, ainda não verificado */
+  --color-vermilion: #b03a2e; /* risco: inadimplência, erro, prazo perdido */
+
+  --color-verdigris-wash: #eef4f2;
+  --color-brass-wash: #f8f3e8;
+  --color-vermilion-wash: #fbefed;
+
+  /* Escala tipográfica da §8.1: 12/13/15/18/24/32/48. */
+  --text-xs: 0.75rem; /* 12 */
+  --text-sm: 0.8125rem; /* 13 — densidade operacional */
+  --text-base: 0.9375rem; /* 15 */
+  --text-lg: 1.125rem; /* 18 */
+  --text-xl: 1.5rem; /* 24 */
+  --text-2xl: 2rem; /* 32 */
+  --text-3xl: 3rem; /* 48 */
+
+  --radius-sharp: 4px;
+}
+
+:root {
+  color-scheme: light;
+  --paper: #fafaf8;
+  --surface: #ffffff;
+  --ink: #12161c;
+  --slate: #5b6572;
+  --rule: #e2e4e1;
+  --verdigris: #1f6f63;
+  --brass: #a67c2e;
+  --vermilion: #b03a2e;
+  --verdigris-wash: #eef4f2;
+  --brass-wash: #f8f3e8;
+  --vermilion-wash: #fbefed;
+}
+
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * §8.1: "Numeral proporcional em coluna monetária é defeito de interface".
+ * Toda cifra, identificador e coluna de dados usa monoespaçada com numerais
+ * tabulares — é o que permite comparar ordem de grandeza percorrendo a coluna.
+ */
+.mono,
+td.num,
+th.num,
+.amount {
+  font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.display {
+  font-family: ui-serif, Georgia, 'Times New Roman', serif;
+  letter-spacing: -0.01em;
+}
+
+/* A estrutura vem da régua de 1px, não da sombra (§8.1). */
+.rule {
+  border-color: var(--rule);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sharp, 4px);
+}
+
+/* Ação primária em --ink (ADR-0008): contraste 15,8:1 contra --paper. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink);
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+.btn:hover {
+  border-color: var(--slate);
+}
+.btn-primary {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.btn-primary:hover {
+  background: #000;
+}
+.btn-danger {
+  background: var(--vermilion);
+  color: #fff;
+  border-color: var(--vermilion);
+}
+
+/* Foco visível em TODO elemento interativo (§8.7, WCAG 2.1 AA). */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/*
+ * Chips de procedência. A cor é o contrato: quem estiver em verdigris expõe
+ * data-calculation-id e abre a fita (ADR-0008). Verificado em teste.
+ */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
+  line-height: 1;
+  padding: 0.1875rem 0.375rem;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.chip-derived {
+  color: var(--verdigris);
+  background: var(--verdigris-wash);
+  border-color: color-mix(in srgb, var(--verdigris) 25%, transparent);
+}
+.chip-extracted {
+  color: var(--brass);
+  background: var(--brass-wash);
+  border-color: color-mix(in srgb, var(--brass) 30%, transparent);
+}
+/* Atestado em lote na migração (sessão zero C-03): tracejado, nunca confundido
+   com verificação individual. */
+.chip-attested {
+  color: var(--slate);
+  background: transparent;
+  border-color: var(--slate);
+  border-style: dashed;
+}
+.chip-manual {
+  color: var(--slate);
+  background: transparent;
+  border-color: var(--rule);
+}
+.chip-risk {
+  color: var(--vermilion);
+  background: var(--vermilion-wash);
+  border-color: color-mix(in srgb, var(--vermilion) 30%, transparent);
+}
+
+/* Número derivado: clicável, sublinhado discreto, cor de procedência. */
+.derived-value {
+  color: var(--verdigris);
+  border-bottom: 1px dotted color-mix(in srgb, var(--verdigris) 50%, transparent);
+  cursor: pointer;
+  background: none;
+  padding: 0;
+}
+.derived-value:hover {
+  border-bottom-style: solid;
+}
+
+table.dense {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+table.dense th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--slate);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+table.dense td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+table.dense tbody tr:hover {
+  background: color-mix(in srgb, var(--rule) 25%, transparent);
+}
+
+/*
+ * Movimento: 120–180ms ease-out, exclusivamente em mudança de estado provocada
+ * pelo usuário. `prefers-reduced-motion` respeitado integralmente (§8.1).
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

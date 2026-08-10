@@ -1,0 +1,12 @@
+DROP TABLE IF EXISTS app.notification_delivery;
+DROP TABLE IF EXISTS app.notification_template;
+DROP TABLE IF EXISTS app.scenario;
+DROP TABLE IF EXISTS app.saved_view;
+DROP TABLE IF EXISTS app.copilot_query;
+DROP TABLE IF EXISTS app.agent_budget;
+DROP TABLE IF EXISTS app.agent_invocation;
+ALTER TABLE IF EXISTS app.pendencia DROP CONSTRAINT IF EXISTS fk_pendencia_draft;
+DROP TABLE IF EXISTS app.draft;
+DROP TABLE IF EXISTS app.pendencia;
+DROP TABLE IF EXISTS app.monitor_run;
+DROP TABLE IF EXISTS app.monitor_rule;

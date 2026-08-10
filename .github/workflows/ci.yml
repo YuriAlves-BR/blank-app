@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  # `push` restrito ao ramo principal e `pull_request` para o resto: com
+  # `push: ['**']` os dois gatilhos disparavam para o mesmo commit de um ramo
+  # com PR aberto, dobrando o custo do CI e a quantidade de notificação.
+  push: { branches: [main, master] }
+  pull_request:
+
+# Um push novo cancela a execução anterior do mesmo ramo. Resultado de CI sobre
+# um commit já superado não informa nada e ainda ocupa fila.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # §1.6: nenhum teste toca a rede. Provedores reais nunca são exercitados no CI.
+  PROVIDER_INDEX: fake
+  PROVIDER_PAYMENT: fake
+  PROVIDER_SIGNATURE: fake
+  PROVIDER_STATEMENT: fake
+  PROVIDER_FISCAL: fake
+  PROVIDER_LLM: fake
+  DATABASE_URL: postgres://app_rw:dev@127.0.0.1:5432/imob
+  DATABASE_MIGRATOR_URL: postgres://app_migrator:dev@127.0.0.1:5432/imob
+  DATABASE_SEMANTIC_URL: postgres://app_ro_semantic:dev@127.0.0.1:5432/imob
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: imob
+          TZ: UTC
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+      # Sem `version:` aqui de propósito: `packageManager` no package.json é a
+      # fonte única da versão do pnpm, e é ela que vale também na máquina do
+      # desenvolvedor via Corepack. Declarar nos dois lugares faz a action
+      # abortar com "Multiple versions of pnpm specified".
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+
+      - run: pnpm install --frozen-lockfile
+
+      # A build vem ANTES do banco: `db:seed` executa o motor de reajuste de
+      # verdade (§13, gate da fase 0) e portanto importa `@imob/core` compilado.
+      # Sem este passo o seed falha por módulo não encontrado — e falha DEPOIS
+      # de provisionar o cluster, que é o ponto mais caro para descobrir que
+      # faltava compilar.
+      - run: pnpm build
+
+      # Um passo só, e de propósito: é exatamente o que o `docker-compose.yml`
+      # executa via `/docker-entrypoint-initdb.d` na criação do volume. A
+      # propriedade do banco saiu daqui para dentro do roles.sql — mantê-la como
+      # passo separado do CI fazia o pipeline passar por um caminho que nenhum
+      # desenvolvedor percorre, e a primeira migration falhava só na máquina
+      # dele, com permissão negada.
+      - name: Provisionar cluster (mesmo bootstrap do Compose)
+        run: PGPASSWORD=postgres psql -h 127.0.0.1 -U postgres -d imob -v ON_ERROR_STOP=1 -f db/bootstrap/roles.sql
+
+      # §9: migrations reversíveis. `verify` aplica, REVERTE e reaplica cada
+      # migration. Uma migration que só sabe ir para a frente falha aqui, e não
+      # às 3h da manhã de um rollback.
+      - name: Verificar reversibilidade das migrations
+        run: pnpm db:verify
+
+      - run: pnpm db:partitions
+      - run: pnpm db:seed
+
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+
+      # §12: limiar POR MÓDULO — 85% nos serviços financeiros e contratuais,
+      # 90% no catálogo de fórmulas. Por módulo e não global de propósito: um
+      # número global de 85% pode ser atingido cobrindo exaustivamente o que é
+      # fácil enquanto a cascata de repasse fica em 40%.
+      #
+      # BLOQUEANTE. Os limiares são os da especificação, não os que couberam.
+      - name: Cobertura (§12)
+        env:
+          AUTH_DEV_MODE: 'true'
+        run: pnpm coverage
+
+      # §12.5: E2E dos fluxos de aceite. Os testes de API verificam que o
+      # cálculo está certo; estes verificam que ele CHEGA À TELA. Um endpoint
+      # que devolve `calculationId` e uma interface que exibe o número sem
+      # oferecer o caminho até a memória de cálculo reintroduzem a caixa-preta
+      # que a V-01 elimina — com a API verde o tempo todo.
+      - name: E2E dos fluxos de aceite (§12.5)
+        env:
+          AUTH_DEV_MODE: 'true'
+        run: |
+          npx playwright install --with-deps chromium
+          pnpm e2e
+
+      - name: Rastro do Playwright quando o E2E falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-trace
+          path: test-results/
+          retention-days: 7
+
+      # §7.8: a suíte de avaliação mede o quanto as superfícies de IA ACERTAM,
+      # não apenas se funcionam. Regressão acima do limiar BLOQUEIA o merge —
+      # um pipeline que funciona perfeitamente e extrai o valor errado passa em
+      # todos os testes e falha aqui.
+      - name: Suíte de avaliação (§7.8)
+        env:
+          AUTH_DEV_MODE: 'true'
+        run: pnpm evals
+
+      # §1.4: nenhuma fase fecha sem OpenAPI atualizada. O contrato é gerado do
+      # código e versionado; se o diff aparecer aqui, é porque alguém mudou a
+      # API sem regenerar — e quebra de contrato descoberta no PR custa muito
+      # menos que descoberta pelo integrador.
+      - name: Contrato OpenAPI em dia
+        env:
+          AUTH_DEV_MODE: 'true'
+        run: |
+          pnpm openapi
+          if ! git diff --quiet -- docs/openapi.json; then
+            echo '::error::docs/openapi.json está desatualizado. Rode `pnpm openapi` e versione o resultado.'
+            git --no-pager diff --stat -- docs/openapi.json
+            exit 1
+          fi

@@ -1,0 +1,12 @@
+DROP FUNCTION IF EXISTS app.termination_checklist_pending(uuid);
+DROP TABLE IF EXISTS app.termination;
+DROP TABLE IF EXISTS app.revenue_report;
+DROP TABLE IF EXISTS app.lease_schedule_line;
+DROP TABLE IF EXISTS app.lease_measurement;
+DROP FUNCTION IF EXISTS app.document_is_purgeable(uuid);
+DROP TABLE IF EXISTS app.retention_policy;
+DROP TABLE IF EXISTS app.data_subject_request;
+DROP TABLE IF EXISTS app.lgpd_processing;
+DROP TABLE IF EXISTS app.migration_record;
+DROP TABLE IF EXISTS app.migration_source;
+DROP TABLE IF EXISTS app.migration_batch;

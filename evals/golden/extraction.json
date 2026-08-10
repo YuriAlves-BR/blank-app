@@ -1,0 +1,32 @@
+{
+  "documentType": "contrato_locacao",
+  "note": "Campos conferidos contra o documento SINTÉTICO de desenvolvimento. Ampliar com contratos reais anonimizados sob a política da §10.",
+  "cases": [
+    {
+      "id": "loc-nao-residencial-ipca",
+      "source": "SYNTHETIC_LEASE_DOCUMENT",
+      "expected": {
+        "purpose": { "value": "nao_residencial", "criticality": "material" },
+        "readjust_period_months": { "value": "12", "criticality": "blocking" },
+        "due_day": { "value": "10", "criticality": "material" },
+        "base_rent": { "value": "1120000", "criticality": "blocking" },
+        "index_code": { "value": "IPCA", "criticality": "blocking" },
+        "index_lag_months": { "value": "2", "criticality": "material" },
+        "late_penalty_percent": { "value": "10", "criticality": "blocking" }
+      },
+      "mustReject": [
+        {
+          "field": "activity_sector",
+          "reason": "sem citação localizável",
+          "why": "Campo sem página e bounding box não é verificável. §7.2 manda REJEITAR, não apresentar com confiança baixa."
+        }
+      ],
+      "mustFlagAtypical": [
+        {
+          "clause": "cessao",
+          "why": "Cessão integral sem anuência do locador contraria o art. 13 da Lei 8.245/91 como padrão de mercado; a cláusula é atípica e precisa ser sinalizada ao revisor."
+        }
+      ]
+    }
+  ]
+}

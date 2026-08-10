@@ -1,0 +1,17 @@
+DROP TABLE IF EXISTS app.budget;
+DROP TABLE IF EXISTS app.payout_line;
+DROP TABLE IF EXISTS app.payout;
+DROP TRIGGER IF EXISTS trg_double_entry ON app.ledger_entry;
+DROP TRIGGER IF EXISTS trg_ledger_immutable ON app.ledger_entry;
+DROP TABLE IF EXISTS app.ledger_entry;
+DROP FUNCTION IF EXISTS app.check_double_entry();
+DROP TABLE IF EXISTS app.settlement_allocation;
+DROP TABLE IF EXISTS app.settlement;
+DROP TABLE IF EXISTS app.charge_instrument;
+DROP TABLE IF EXISTS app.charge_item;
+DROP TABLE IF EXISTS app.receivable;
+DROP TABLE IF EXISTS app.fiscal_period_exception;
+DROP TABLE IF EXISTS app.fiscal_period;
+DROP TABLE IF EXISTS app.bank_account;
+DROP TABLE IF EXISTS app.cost_center;
+DROP TABLE IF EXISTS app.chart_of_account;

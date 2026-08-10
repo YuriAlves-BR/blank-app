@@ -1,0 +1,11 @@
+DROP TABLE IF EXISTS app.document_template;
+DROP TABLE IF EXISTS app.signature_envelope;
+DROP TABLE IF EXISTS app.contract_obligation;
+DROP TABLE IF EXISTS app.document_clause;
+DROP TABLE IF EXISTS app.clause_template;
+DROP TABLE IF EXISTS app.extraction_field;
+DROP TABLE IF EXISTS app.document_extraction;
+DROP TABLE IF EXISTS app.document_requirement;
+DROP TABLE IF EXISTS app.document_link;
+DROP TABLE IF EXISTS app.document;
+DROP TABLE IF EXISTS app.document_schema;
