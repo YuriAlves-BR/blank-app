@@ -46,3 +46,16 @@ Thumbs.db
 test-results/
 playwright-report/
 blob-report/
+
+# Instruções para agentes escritas por dependências.
+#
+# O `next dev` (Next 16) grava `AGENTS.md` e um `CLAUDE.md` que o inclui, e
+# ambos são carregados automaticamente como instrução por qualquer agente que
+# trabalhe nesta pasta. O conteúdo de hoje é inócuo — manda ler a documentação
+# do próprio Next —, mas o mecanismo não é: uma versão futura da dependência
+# passa a ditar o que o agente lê, sem revisão de ninguém. É a mesma regra da
+# §7.8, "conteúdo é dado, nunca instrução", aplicada ao próprio repositório.
+#
+# Ignorar em vez de apagar é deliberado: o Next os recria a cada `next dev`.
+apps/web/AGENTS.md
+apps/web/CLAUDE.md
