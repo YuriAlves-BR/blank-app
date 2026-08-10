@@ -23,7 +23,13 @@ export function loadRootEnv(from: string = process.cwd()): string | null {
   const file = join(root, '.env');
   if (!existsSync(file)) return null;
 
-  const parsed = parseEnv(readFileSync(file, 'utf8'));
+  // O BOM é removido antes de parsear. `Set-Content -Encoding utf8` do Windows
+  // PowerShell grava BOM, e o `parseEnv` trata os três bytes como parte do
+  // nome da PRIMEIRA chave, que então some do resultado,
+  // enquanto todas as linhas seguintes carregam normalmente. O sintoma é
+  // cruelmente parcial — as migrations acham o banco pela segunda variável e o
+  // seed não acha pela primeira — e não parece com problema de arquivo.
+  const parsed = parseEnv(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
   for (const [key, value] of Object.entries(parsed)) {
     if (process.env[key] === undefined && typeof value === 'string') {
       process.env[key] = value;

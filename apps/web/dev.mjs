@@ -30,7 +30,10 @@ function loadRootEnv() {
   }
   const file = join(dir, '.env');
   if (!existsSync(file)) return;
-  for (const [key, value] of Object.entries(parseEnv(readFileSync(file, 'utf8')))) {
+  // `.replace` do BOM: o PowerShell grava BOM com `-Encoding utf8`, e o
+  // `parseEnv` o incorpora ao nome da primeira chave, que então some.
+  const texto = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+  for (const [key, value] of Object.entries(parseEnv(texto))) {
     if (process.env[key] === undefined && typeof value === 'string') process.env[key] = value;
   }
 }
